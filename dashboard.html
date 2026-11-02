@@ -1,0 +1,825 @@
+<title>SMART-E AAA Portal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg:#F1F5F9; --surface:#FFFFFF; --surface-2:#F8FAFC; --border:#E2E8F0;
+  --text:#0F172A; --text-muted:#64748B; --text-faint:#94A3B8;
+  --navy:#0A1628; --navy-light:#1E2D3D;
+  --teal:#00C2A8; --teal-dim:#009F8E; --teal-bg:#E6FBF8;
+  --red:#EF4444; --red-bg:#FEF2F2;
+  --amber:#F59E0B; --amber-bg:#FFFBEB;
+  --green:#10B981; --green-bg:#ECFDF5;
+  --r:10px; --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05); --sh-md:0 4px 12px rgba(0,0,0,.1);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#08101C;--surface:#111827;--surface-2:#1A2235;--border:#1F2D42;--text:#F1F5F9;--text-muted:#94A3B8;--text-faint:#475569;--teal-bg:#0D2420;--red-bg:#1F0E0E;--amber-bg:#1F1A0A;--green-bg:#0A1F18;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#08101C;--surface:#111827;--surface-2:#1A2235;--border:#1F2D42;--text:#F1F5F9;--text-muted:#94A3B8;--text-faint:#475569;--teal-bg:#0D2420;--red-bg:#1F0E0E;--amber-bg:#1F1A0A;--green-bg:#0A1F18;}
+*,*::before,*::after{box-sizing:border-box;}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;min-height:100vh;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.view{display:none;} .view.active{display:block;}
+
+/* LANDING */
+.land{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;background:var(--navy);}
+.land-logo{display:flex;align-items:center;gap:12px;margin-bottom:48px;}
+.logomark{width:44px;height:44px;background:var(--teal);border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.land-title{font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:-.02em;}
+.land-sub{font-size:.82rem;color:#64748B;margin-top:2px;}
+.land-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;width:100%;max-width:540px;margin-bottom:20px;}
+.lcard{background:var(--navy-light);border:1.5px solid #1F3050;border-radius:14px;padding:28px 22px;cursor:pointer;transition:border-color .15s,transform .12s;}
+.lcard:hover{border-color:var(--teal);transform:translateY(-2px);}
+.lcard-icon{width:40px;height:40px;border-radius:9px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;}
+.lcard-icon.t{background:rgba(0,194,168,.15);color:var(--teal);}
+.lcard-icon.s{background:rgba(100,116,139,.15);color:#94A3B8;}
+.lcard-lbl{font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#64748B;margin-bottom:5px;}
+.lcard-title{font-size:1rem;font-weight:700;color:#F1F5F9;margin-bottom:6px;}
+.lcard-desc{font-size:.8rem;color:#64748B;line-height:1.5;}
+.land-reg{font-size:.8rem;color:#64748B;}
+.land-reg a{color:var(--teal);cursor:pointer;}
+
+/* FORM PAGE */
+.fpage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;background:var(--bg);}
+.fcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 30px;width:100%;max-width:420px;box-shadow:var(--sh-md);}
+.fback{font-size:.78rem;color:var(--text-muted);cursor:pointer;margin-bottom:18px;display:inline-flex;align-items:center;gap:4px;}
+.fback:hover{color:var(--text);}
+.ftitle{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin-bottom:4px;}
+.fsub{font-size:.8rem;color:var(--text-muted);margin-bottom:24px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:.75rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;letter-spacing:.02em;}
+.field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:.86rem;font-family:inherit;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,194,168,.12);}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:opacity .15s,transform .1s;}
+.btn:active{transform:scale(.98);}
+.btn-p{background:var(--teal);color:#fff;} .btn-p:hover{opacity:.9;}
+.btn-full{width:100%;}
+.btn-sm{padding:5px 11px;font-size:.76rem;}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--surface-2);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-success{background:var(--green);color:#fff;}
+.btn-outline{background:transparent;border:1.5px solid var(--teal);color:var(--teal);}
+
+/* APP SHELL */
+.shell{display:flex;min-height:100vh;background:var(--bg);}
+.sidebar{width:232px;flex-shrink:0;background:var(--navy);display:flex;flex-direction:column;padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 18px 20px;border-bottom:1px solid #1F3050;}
+.sb-logo-text{font-size:.92rem;font-weight:700;color:#fff;}
+.sb-logo-sub{font-size:.66rem;color:#475569;}
+.sb-sec{padding:18px 12px 6px;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#475569;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;font-size:.82rem;color:#94A3B8;transition:background .12s,color .12s;margin:1px 8px;border-radius:8px;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#CBD5E1;}
+.nav-item.active{background:rgba(0,194,168,.13);color:var(--teal);}
+.sb-footer{margin-top:auto;padding:14px 18px;border-top:1px solid #1F3050;}
+.uchip{display:flex;align-items:center;gap:9px;}
+.uavatar{width:30px;height:30px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#fff;flex-shrink:0;}
+.uname{font-size:.8rem;font-weight:600;color:#E2E8F0;}
+.urole{font-size:.68rem;color:#475569;}
+.logoutbtn{margin-left:auto;background:none;border:none;cursor:pointer;color:#475569;padding:3px;border-radius:4px;}
+.logoutbtn:hover{color:var(--red);}
+.mcontent{flex:1;padding:28px 24px;overflow-y:auto;}
+@media(max-width:640px){.sidebar{display:none;} .mcontent{padding:18px 14px;}}
+
+/* PAGE HEADER */
+.ph{margin-bottom:24px;}
+.ph-title{font-size:1.3rem;font-weight:700;letter-spacing:-.02em;}
+.ph-desc{font-size:.82rem;color:var(--text-muted);margin-top:3px;}
+
+/* TABS */
+.tabbar{display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:22px;overflow-x:auto;}
+.tab{padding:7px 14px;font-size:.81rem;font-weight:500;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .12s;}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);}
+.tab:hover:not(.active){color:var(--text);}
+
+/* PANEL / CARD */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--sh);}
+.dcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--sh);margin-bottom:10px;}
+.dname{font-size:.92rem;font-weight:600;}
+.dfac{font-size:.74rem;color:var(--text-muted);margin-top:2px;}
+.ddid{font-size:.68rem;font-family:'IBM Plex Mono',monospace;color:var(--text-faint);margin-top:4px;word-break:break-all;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:.68rem;font-weight:700;flex-shrink:0;}
+.bg-green{background:var(--green-bg);color:var(--green);}
+.bg-red{background:var(--red-bg);color:var(--red);}
+.bg-amber{background:var(--amber-bg);color:var(--amber);}
+.bg-teal{background:var(--teal-bg);color:var(--teal);}
+.bg-slate{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);}
+
+/* ACTION CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.chip{padding:3px 9px;border-radius:6px;font-size:.7rem;font-weight:600;background:var(--teal-bg);color:var(--teal);font-family:'IBM Plex Mono',monospace;}
+
+/* OPERATOR ROWS */
+.oprow{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--border);}
+.oprow:last-child{border-bottom:none;}
+.opav{width:34px;height:34px;border-radius:50%;background:var(--teal-bg);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--teal);flex-shrink:0;}
+.opname{font-size:.86rem;font-weight:600;}
+.opdid{font-size:.66rem;font-family:'IBM Plex Mono',monospace;color:var(--text-faint);margin-top:2px;}
+.opfac{font-size:.73rem;color:var(--text-muted);}
+.opacts{margin-left:auto;display:flex;gap:6px;align-items:center;flex-shrink:0;}
+
+/* VERIFY */
+.vresult{border-radius:12px;padding:18px;margin-top:16px;}
+.vresult.ok{background:var(--green-bg);border:1px solid var(--green);}
+.vresult.no{background:var(--red-bg);border:1px solid var(--red);}
+.vtitle{font-size:.95rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.vf{display:flex;gap:8px;font-size:.8rem;margin-bottom:5px;flex-wrap:wrap;}
+.vl{font-weight:600;min-width:130px;color:var(--text-muted);flex-shrink:0;}
+
+/* AUDIT */
+.logrow{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:.8rem;}
+.logrow:last-child{border-bottom:none;}
+.logdot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.logdot.g{background:var(--green);} .logdot.r{background:var(--red);}
+.logmeta{color:var(--text-muted);font-size:.72rem;margin-top:2px;}
+
+/* STATS */
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px;}
+.stattile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);}
+.statval{font-size:1.55rem;font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:3px;}
+.statlbl{font-size:.73rem;color:var(--text-muted);font-weight:500;}
+
+/* PERM GRID */
+.permgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px;margin-top:10px;}
+.permcheck{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:.79rem;font-weight:500;transition:border-color .12s,background .12s;}
+.permcheck:has(input:checked){border-color:var(--teal);background:var(--teal-bg);color:var(--teal);}
+.permcheck input{accent-color:var(--teal);}
+
+/* FORM ROW */
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:480px){.frow{grid-template-columns:1fr;}}
+
+/* QR */
+.qrbox{width:72px;height:72px;background:var(--surface-2);border:2px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--text-faint);text-align:center;flex-shrink:0;}
+
+/* NOTICE */
+.notice{padding:11px 14px;border-radius:8px;font-size:.8rem;margin-bottom:16px;display:flex;align-items:flex-start;gap:8px;}
+.n-info{background:var(--teal-bg);color:var(--teal-dim);}
+.n-amber{background:var(--amber-bg);color:var(--amber);}
+.seclbl{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+</style>
+
+<!-- ═══ LANDING ═══ -->
+<div class="view active" id="view-landing">
+  <div class="land">
+    <div class="land-logo">
+      <div class="logomark">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" fill="white"/>
+          <rect x="12" y="3" width="7" height="7" rx="1.5" fill="white" opacity=".6"/>
+          <rect x="3" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".6"/>
+          <rect x="12" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="land-title">SMART-E AAA</div>
+        <div class="land-sub">Decentralised Authentication · Authorisation · Audit</div>
+      </div>
+    </div>
+    <div class="land-cards">
+      <div class="lcard" onclick="showView('op-login')">
+        <div class="lcard-icon t">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <div class="lcard-lbl">Operator</div>
+        <div class="lcard-title">Sign In</div>
+        <div class="lcard-desc">Access your authorised devices and perform allowed operations.</div>
+      </div>
+      <div class="lcard" onclick="showView('admin-login')">
+        <div class="lcard-icon s">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div class="lcard-lbl">Administrator</div>
+        <div class="lcard-title">Admin Console</div>
+        <div class="lcard-desc">Approve operators, register devices, issue permissions.</div>
+      </div>
+    </div>
+    <div class="land-reg">New operator? <a onclick="showView('register')">Register here →</a></div>
+  </div>
+</div>
+
+<!-- ═══ REGISTER ═══ -->
+<div class="view" id="view-register">
+  <div class="fpage">
+    <div class="fcard">
+      <div class="fback" onclick="showView('landing')">← Back</div>
+      <div class="ftitle">Register as Operator</div>
+      <div class="fsub">A DID will be created on Ethereum Sepolia and submitted for admin approval.</div>
+      <div class="field"><label>Full Name</label><input id="reg-name" placeholder="e.g. Ahmed Al-Rashid"/></div>
+      <div class="field"><label>Factory</label>
+        <select id="reg-factory"><option value="">Select factory…</option><option>Factory A (Turin)</option><option>Factory B (Milan)</option><option>Factory C (Rome)</option></select>
+      </div>
+      <div class="field"><label>Role</label>
+        <select id="reg-role"><option>Operator</option><option>Technician</option><option>Inspector</option></select>
+      </div>
+      <button class="btn btn-p btn-full" onclick="doRegister()">Create DID &amp; Register</button>
+      <div id="reg-out" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ OPERATOR LOGIN ═══ -->
+<div class="view" id="view-op-login">
+  <div class="fpage">
+    <div class="fcard">
+      <div class="fback" onclick="showView('landing')">← Back</div>
+      <div class="ftitle">Operator Sign In</div>
+      <div class="fsub">Select your registered identity to continue.</div>
+      <div class="field"><label>Select Operator</label><select id="op-sel"></select></div>
+      <button class="btn btn-p btn-full" onclick="doOpLogin()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ OPERATOR DASHBOARD ═══ -->
+<div class="view" id="view-op-dash">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sb-logo">
+        <div class="logomark" style="width:30px;height:30px;border-radius:7px">
+          <svg width="14" height="14" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="white"/><rect x="12" y="3" width="7" height="7" rx="1.5" fill="white" opacity=".6"/><rect x="3" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".6"/><rect x="12" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".3"/></svg>
+        </div>
+        <div><div class="sb-logo-text">SMART-E</div><div class="sb-logo-sub">Operator Portal</div></div>
+      </div>
+      <div class="sb-sec">Operator</div>
+      <div class="nav-item active" onclick="opTab('devices',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg> My Devices
+      </div>
+      <div class="nav-item" onclick="opTab('check',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Check Access
+      </div>
+      <div class="nav-item" onclick="opTab('creds',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> My Credentials
+      </div>
+      <div class="sb-footer">
+        <div class="uchip">
+          <div class="uavatar" id="op-av">OP</div>
+          <div><div class="uname" id="op-nm">Operator</div><div class="urole" id="op-rl">—</div></div>
+          <button class="logoutbtn" onclick="showView('landing')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <main class="mcontent">
+      <div id="op-tab-devices">
+        <div class="ph"><div class="ph-title">Authorised Devices</div><div class="ph-desc">Devices you are permitted to operate via issued Verifiable Credentials.</div></div>
+        <div id="op-devlist"></div>
+      </div>
+      <div id="op-tab-check" hidden>
+        <div class="ph"><div class="ph-title">Check Device Access</div><div class="ph-desc">Enter a device DID (read from its QR code) to verify your authorisation.</div></div>
+        <div class="panel">
+          <div class="field"><label>Device DID</label><input id="op-chk-did" class="mono" placeholder="did:ethr:sepolia:0x…" style="font-size:.76rem"/></div>
+          <button class="btn btn-p" onclick="opCheckAccess()">Verify Access</button>
+          <div id="op-chk-out"></div>
+        </div>
+      </div>
+      <div id="op-tab-creds" hidden>
+        <div class="ph"><div class="ph-title">My Credentials</div><div class="ph-desc">Verifiable Credentials (JWT) issued by the Platform Root.</div></div>
+        <div id="op-vclist"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ═══ ADMIN LOGIN ═══ -->
+<div class="view" id="view-admin-login">
+  <div class="fpage">
+    <div class="fcard">
+      <div class="fback" onclick="showView('landing')">← Back</div>
+      <div class="ftitle">Admin Sign In</div>
+      <div class="fsub">Platform administrator — full access.</div>
+      <div class="field"><label>Admin DID</label><input class="mono" style="font-size:.74rem" value="did:ethr:sepolia:0xAdm1n000000000000000000001" readonly/></div>
+      <div class="field"><label>Passphrase</label><input type="password" value="admin123"/></div>
+      <button class="btn btn-p btn-full" onclick="showView('admin-dash')">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN DASHBOARD ═══ -->
+<div class="view" id="view-admin-dash">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sb-logo">
+        <div class="logomark" style="width:30px;height:30px;border-radius:7px">
+          <svg width="14" height="14" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="white"/><rect x="12" y="3" width="7" height="7" rx="1.5" fill="white" opacity=".6"/><rect x="3" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".6"/><rect x="12" y="12" width="7" height="7" rx="1.5" fill="white" opacity=".3"/></svg>
+        </div>
+        <div><div class="sb-logo-text">SMART-E</div><div class="sb-logo-sub">Admin Console</div></div>
+      </div>
+      <div class="sb-sec">Management</div>
+      <div class="nav-item active" onclick="adminTab('overview',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Overview
+      </div>
+      <div class="nav-item" onclick="adminTab('operators',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> Operators
+      </div>
+      <div class="nav-item" onclick="adminTab('devices',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg> Devices
+      </div>
+      <div class="nav-item" onclick="adminTab('permissions',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Issue Permissions
+      </div>
+      <div class="nav-item" onclick="adminTab('verify',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Verify Operator
+      </div>
+      <div class="nav-item" onclick="adminTab('audit',this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Audit Log
+      </div>
+      <div class="sb-footer">
+        <div class="uchip">
+          <div class="uavatar" style="background:#475569">AD</div>
+          <div><div class="uname">Platform Admin</div><div class="urole">Full access</div></div>
+          <button class="logoutbtn" onclick="showView('landing')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <main class="mcontent">
+
+      <!-- OVERVIEW -->
+      <div id="admin-tab-overview">
+        <div class="ph"><div class="ph-title">Platform Overview</div><div class="ph-desc">SMART-E AAA — Multi-Factory Decentralised Identity &amp; Access Control</div></div>
+        <div class="statgrid" id="a-stats"></div>
+        <div class="seclbl">Pending Approvals</div>
+        <div id="a-pending-mini"></div>
+      </div>
+
+      <!-- OPERATORS -->
+      <div id="admin-tab-operators" hidden>
+        <div class="ph"><div class="ph-title">Operators</div><div class="ph-desc">Review and approve operator DID registrations from all factories.</div></div>
+        <div class="tabbar">
+          <div class="tab active" onclick="opSubTab('pending',this)">Pending</div>
+          <div class="tab" onclick="opSubTab('approved',this)">Approved</div>
+          <div class="tab" onclick="opSubTab('all',this)">All</div>
+        </div>
+        <div class="panel" style="padding:0 18px"><div id="a-oplist"></div></div>
+      </div>
+
+      <!-- DEVICES -->
+      <div id="admin-tab-devices" hidden>
+        <div class="ph"><div class="ph-title">Registered Devices</div><div class="ph-desc">Each device has a DID and dedicated AccessLog contract on Sepolia.</div></div>
+        <div class="panel" style="margin-bottom:20px">
+          <div class="seclbl">Register New Device</div>
+          <div class="frow">
+            <div class="field" style="margin-bottom:0"><label>Device Name</label><input id="dev-name" placeholder="e.g. Welding-Robot-03"/></div>
+            <div class="field" style="margin-bottom:0"><label>Factory</label>
+              <select id="dev-fac"><option>Factory A (Turin)</option><option>Factory B (Milan)</option><option>Factory C (Rome)</option></select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px"><label>Device Type</label>
+            <select id="dev-type"><option>Welding Robot</option><option>CNC Machine</option><option>Inspection Arm</option><option>Conveyor System</option><option>Raspberry Pi Gateway</option></select>
+          </div>
+          <button class="btn btn-p" style="margin-top:4px" onclick="doRegDev()">Deploy AccessLog &amp; Register</button>
+        </div>
+        <div id="a-devlist"></div>
+      </div>
+
+      <!-- PERMISSIONS -->
+      <div id="admin-tab-permissions" hidden>
+        <div class="ph"><div class="ph-title">Issue Permissions</div><div class="ph-desc">Issue a Verifiable Credential granting an operator specific actions on a device.</div></div>
+        <div class="panel">
+          <div class="frow">
+            <div class="field" style="margin-bottom:0"><label>Operator</label><select id="pm-op"></select></div>
+            <div class="field" style="margin-bottom:0"><label>Device</label><select id="pm-dev"></select></div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="seclbl">Allowed Actions (credentialSubject.allowedActions)</div>
+            <div class="permgrid">
+              <label class="permcheck"><input type="checkbox" value="WELD"/> WELD</label>
+              <label class="permcheck"><input type="checkbox" value="INSPECT" checked/> INSPECT</label>
+              <label class="permcheck"><input type="checkbox" value="REBOOT"/> REBOOT</label>
+              <label class="permcheck"><input type="checkbox" value="CONFIGURE"/> CONFIGURE</label>
+              <label class="permcheck"><input type="checkbox" value="MONITOR" checked/> MONITOR</label>
+              <label class="permcheck"><input type="checkbox" value="EMERGENCY_STOP"/> EMRG STOP</label>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;max-width:220px"><label>Credential Expiry</label><input type="date" id="pm-exp" value="2026-12-31"/></div>
+          <button class="btn btn-p" onclick="doIssuePerm()">Issue Verifiable Credential</button>
+          <div id="pm-out" style="margin-top:10px"></div>
+        </div>
+        <div style="margin-top:22px"><div class="seclbl">Active Permissions</div><div id="a-permlist"></div></div>
+      </div>
+
+      <!-- VERIFY -->
+      <div id="admin-tab-verify" hidden>
+        <div class="ph"><div class="ph-title">Verify Operator</div><div class="ph-desc">Run the full AAA gate check — Gates ①②③a③b③c — for any operator + device + action combination.</div></div>
+        <div class="panel">
+          <div class="field"><label>Operator</label><select id="vfy-op"></select></div>
+          <div class="field"><label>Device</label><select id="vfy-dev"></select></div>
+          <div class="field"><label>Requested Action</label>
+            <select id="vfy-act">
+              <option>INSPECT</option><option>WELD</option><option>REBOOT</option>
+              <option>CONFIGURE</option><option>MONITOR</option><option>EMERGENCY_STOP</option>
+            </select>
+          </div>
+          <button class="btn btn-p" onclick="doVerify()">Run AAA Gate Check</button>
+          <div id="vfy-out"></div>
+        </div>
+      </div>
+
+      <!-- AUDIT -->
+      <div id="admin-tab-audit" hidden>
+        <div class="ph"><div class="ph-title">Audit Log</div><div class="ph-desc">All access events — anchored to Ethereum Sepolia via AccessLog.sol.</div></div>
+        <div class="panel" style="padding:0 18px"><div id="a-auditlist"></div></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──
+const API = 'http://localhost:5000/api';
+
+// ── HELPERS ──
+const api = async (method, path, body) => {
+  const r = await fetch(API + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+};
+
+const toast = (msg, ok = true) => {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:10px 16px;border-radius:8px;font-size:.82rem;font-weight:600;color:#fff;background:${ok ? 'var(--green)' : 'var(--red)'};box-shadow:0 4px 12px rgba(0,0,0,.2);transition:opacity .4s`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2800);
+};
+
+// ── LOCAL STORAGE — issued credentials ──
+// [{opDid, machineDid, actions, vcId, exp, credential, opName, devName}]
+const loadPerms = () => { try { return JSON.parse(localStorage.getItem('smarte_perms') || '[]'); } catch { return []; } };
+const savePerms = p => { try { localStorage.setItem('smarte_perms', JSON.stringify(p)); } catch {} };
+const addPerm = p => { const ps = loadPerms(); const ex = ps.findIndex(x => x.opDid === p.opDid && x.machineDid === p.machineDid); if (ex >= 0) ps[ex] = p; else ps.push(p); savePerms(ps); };
+
+// ── ADMIN STATE ──
+let adminDid = '';
+let CUR_OP = null;
+let OP_SUB = 'pending';
+
+// Live identity cache (refreshed on each admin tab switch)
+let CACHE = { operators: [], machines: [], pending: [] };
+
+// ── VIEW ROUTING ──
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id)?.classList.add('active');
+  if(id==='op-login') fillOpSel();
+  if(id==='op-dash') initOpDash();
+  if(id==='admin-dash'){
+    initAdminDash();
+    if(!adminDid){
+      api('GET','/identity/all').then(data=>{
+        const ops=data.operators||[];
+        if(ops.length) adminDid=ops[0].did;
+      }).catch(()=>{});
+    }
+  }
+}
+
+// ── REGISTER OPERATOR ──
+async function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const factory=document.getElementById('reg-factory').value;
+  const role=document.getElementById('reg-role').value;
+  const out=document.getElementById('reg-out');
+  if(!name||!factory){out.innerHTML='<div class="notice n-amber">⚠ Fill all fields.</div>';return;}
+  out.innerHTML='<div class="notice n-info">Creating DID on Sepolia…</div>';
+  try{
+    const res=await api('POST','/identity/register',{alias:name,type:'operator'});
+    out.innerHTML=`<div class="notice n-info"><strong>✓ Submitted — awaiting admin approval</strong><br>
+      <span style="font-size:.72rem;color:var(--text-muted)">Role: ${role} · Factory: ${factory}</span><br>
+      <span class="mono" style="font-size:.7rem;word-break:break-all">DID: ${res.did}</span></div>`;
+  }catch(e){out.innerHTML=`<div class="notice n-amber">✕ ${e.message}</div>`;}
+}
+
+// ── OPERATOR LOGIN ──
+async function fillOpSel(){
+  const sel=document.getElementById('op-sel');
+  sel.innerHTML='<option value="">Loading…</option>';
+  try{
+    const data=await api('GET','/identity/all');
+    const ops=data.operators||[];
+    sel.innerHTML=ops.length
+      ?'<option value="">Choose…</option>'+ops.map(o=>`<option value="${o.did}" data-alias="${o.alias}">${o.alias}</option>`).join('')
+      :'<option value="">No approved operators yet</option>';
+  }catch{sel.innerHTML='<option value="">Failed to load</option>';}
+}
+function doOpLogin(){
+  const sel=document.getElementById('op-sel');
+  const did=sel.value;
+  if(!did) return;
+  const alias=sel.selectedOptions[0]?.dataset.alias||did;
+  CUR_OP={did,alias,ini:alias.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)};
+  showView('op-dash');
+}
+
+// ── OPERATOR DASH ──
+function initOpDash(){
+  if(!CUR_OP) return;
+  document.getElementById('op-av').textContent=CUR_OP.ini;
+  document.getElementById('op-nm').textContent=CUR_OP.alias;
+  document.getElementById('op-rl').textContent=CUR_OP.did.slice(0,28)+'…';
+  opTab('devices',document.querySelector('#view-op-dash .nav-item'));
+}
+function opTab(t,el){
+  ['devices','check','creds'].forEach(x=>{document.getElementById('op-tab-'+x).hidden=x!==t;});
+  document.querySelectorAll('#view-op-dash .nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(t==='devices') renderOpDevs();
+  if(t==='creds') renderOpCreds();
+}
+function renderOpDevs(){
+  const mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+  const el=document.getElementById('op-devlist');
+  if(!mine.length){el.innerHTML='<div class="notice n-amber">No devices authorised yet. Contact the platform admin.</div>';return;}
+  el.innerHTML=mine.map(p=>`
+    <div class="dcard">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
+        <div><div class="dname">${p.devName}</div><div class="ddid">${p.machineDid}</div></div>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+          <span class="badge bg-green">✓ Authorised</span>
+          <span class="badge bg-slate">VC issued</span>
+        </div>
+      </div>
+      <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:4px">Allowed actions:</div>
+      <div class="chips">${p.actions.map(a=>`<span class="chip">${a}</span>`).join('')}</div>
+      <div style="font-size:.68rem;color:var(--text-faint);margin-top:8px">Expires: ${p.exp||'—'}</div>
+    </div>`).join('');
+}
+function renderOpCreds(){
+  const mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+  const el=document.getElementById('op-vclist');
+  if(!mine.length){el.innerHTML='<div class="notice n-amber">No credentials issued yet.</div>';return;}
+  el.innerHTML=mine.map(p=>`
+    <div class="panel" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+        <div><div style="font-size:.85rem;font-weight:700">Verifiable Credential</div><div style="font-size:.73rem;color:var(--text-muted)">${p.devName}</div></div>
+        <span class="badge bg-teal">ACTIVE</span>
+      </div>
+      <div class="vf"><span class="vl">Subject DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${p.opDid}</span></div>
+      <div class="vf"><span class="vl">Machine DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${p.machineDid}</span></div>
+      <div class="vf"><span class="vl">allowedActions</span><span>${p.actions.join(', ')}</span></div>
+      <div class="vf"><span class="vl">JWT (first 60)</span><span class="mono" style="font-size:.64rem;word-break:break-all">${p.credential.slice(0,60)}…</span></div>
+    </div>`).join('');
+}
+async function opCheckAccess(){
+  const machineDid=document.getElementById('op-chk-did').value.trim();
+  const el=document.getElementById('op-chk-out');
+  if(!machineDid||!CUR_OP) return;
+  const p=loadPerms().find(x=>x.opDid===CUR_OP.did&&x.machineDid===machineDid);
+  if(!p){el.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ Not Authorised</div><div class="vf"><span class="vl">Reason</span><span>No VC issued for this device</span></div></div>`;return;}
+  el.innerHTML=`<div class="vresult ok"><div class="vtitle" style="color:var(--green)">✓ Authorised</div>
+    <div class="vf"><span class="vl">Device</span><span>${p.devName}</span></div>
+    <div class="vf"><span class="vl">Allowed Actions</span><span>${p.actions.join(', ')}</span></div>
+  </div>`;
+}
+
+// ── ADMIN DASH ──
+async function initAdminDash(){
+  await refreshCache();
+  adminTab('overview',document.querySelector('#view-admin-dash .nav-item'));
+}
+async function refreshCache(){
+  try{
+    const data=await api('GET','/identity/all');
+    CACHE.operators=data.operators||[];
+    CACHE.machines=data.machines||[];
+    CACHE.pending=data.pending||[];
+  }catch(e){toast('Failed to load identities: '+e.message,false);}
+}
+function adminTab(t,el){
+  ['overview','operators','devices','permissions','verify','audit'].forEach(x=>{document.getElementById('admin-tab-'+x).hidden=x!==t;});
+  document.querySelectorAll('#view-admin-dash .nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(t==='overview') renderOverview();
+  if(t==='operators'){refreshCache().then(renderOps);}
+  if(t==='devices'){refreshCache().then(()=>{renderDevs();fillPmSels();fillVfySels();});}
+  if(t==='permissions'){fillPmSels();renderPerms();}
+  if(t==='verify') fillVfySels();
+  if(t==='audit') renderAudit();
+}
+function renderOverview(){
+  const ap=CACHE.operators.length;
+  const pn=CACHE.pending.filter(p=>p.type==='operator').length;
+  const devs=CACHE.machines.length;
+  const vcs=loadPerms().length;
+  document.getElementById('a-stats').innerHTML=`
+    <div class="stattile"><div class="statval" style="color:var(--teal)">${ap+pn}</div><div class="statlbl">Total Operators</div></div>
+    <div class="stattile"><div class="statval" style="color:var(--green)">${ap}</div><div class="statlbl">Approved</div></div>
+    <div class="stattile"><div class="statval" style="color:var(--amber)">${pn}</div><div class="statlbl">Pending</div></div>
+    <div class="stattile"><div class="statval">${devs}</div><div class="statlbl">Devices</div></div>
+    <div class="stattile"><div class="statval">${vcs}</div><div class="statlbl">Active VCs</div></div>
+    <div class="stattile"><div class="statval">—</div><div class="statlbl">Audit Events</div></div>`;
+  const pend=CACHE.pending.filter(p=>p.type==='operator');
+  const mini=document.getElementById('a-pending-mini');
+  mini.innerHTML=pend.length
+    ?`<div class="panel" style="padding:0 18px">${pend.map(o=>opRow(o,'pending')).join('')}</div>`
+    :'<div style="font-size:.8rem;color:var(--text-muted);padding:10px 0">No pending approvals.</div>';
+}
+function opRow(op,forcedStatus){
+  const status=forcedStatus||(op.status||'approved');
+  const sb={approved:'<span class="badge bg-green">Approved</span>',pending:'<span class="badge bg-amber">Pending</span>',denied:'<span class="badge bg-red">Denied</span>'}[status]||'';
+  const ini=(op.alias||op.did).split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?';
+  const acts=status==='pending'
+    ?`<button class="btn btn-sm btn-success" onclick="approveOp('${op.did}')">Approve</button>
+       <button class="btn btn-sm btn-danger" onclick="denyOp('${op.did}')">Deny</button>`:'';
+  return `<div class="oprow">
+    <div class="opav">${ini}</div>
+    <div style="flex:1;min-width:0">
+      <div class="opname">${op.alias||'Unnamed'}</div>
+      <div class="opfac">${op.type||'operator'}</div>
+      <div class="opdid">${op.did}</div>
+    </div>
+    <div class="opacts">${sb}${acts}</div>
+  </div>`;
+}
+function renderOps(){
+  const pending=CACHE.pending.filter(p=>p.type==='operator');
+  const approved=CACHE.operators;
+  let list;
+  if(OP_SUB==='pending') list=pending.map(o=>opRow(o,'pending'));
+  else if(OP_SUB==='approved') list=approved.map(o=>opRow(o,'approved'));
+  else list=[...approved.map(o=>opRow(o,'approved')),...pending.map(o=>opRow(o,'pending'))];
+  document.getElementById('a-oplist').innerHTML=list.length
+    ?list.join('')
+    :'<div style="padding:18px 0;font-size:.8rem;color:var(--text-muted)">None here.</div>';
+}
+function opSubTab(f,el){
+  OP_SUB=f;
+  document.querySelectorAll('#admin-tab-operators .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderOps();
+}
+async function approveOp(did){
+  try{
+    await api('POST','/identity/approve',{did});
+    await refreshCache(); renderOps(); renderOverview(); fillPmSels(); fillVfySels();
+    toast('Operator approved');
+  }catch(e){toast('Approve failed: '+e.message,false);}
+}
+async function denyOp(did){
+  // No deny endpoint — remove from pending locally for demo; backend doesn't support deny
+  CACHE.pending=CACHE.pending.filter(p=>p.did!==did);
+  renderOps(); renderOverview();
+  toast('Operator marked denied (local only)');
+}
+function renderDevs(){
+  const all=[...CACHE.machines,...CACHE.pending.filter(p=>p.type==='machine')];
+  document.getElementById('a-devlist').innerHTML=all.length?all.map(d=>`
+    <div class="dcard">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div class="qrbox">QR<br><span class="mono" style="font-size:.55rem">${d.did?.slice(-8)||'—'}</span></div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+            <div><div class="dname">${d.alias||'Device'}</div><div class="dfac">${d.status||'registered'}</div></div>
+            <span class="badge ${d.status==='ACTIVE'||!d.status?'bg-teal':'bg-amber'}">${d.status||'Active'}</span>
+          </div>
+          <div class="ddid" style="margin-top:6px">${d.did}</div>
+        </div>
+      </div>
+    </div>`).join(''):'<div style="font-size:.8rem;color:var(--text-muted)">No devices registered yet.</div>';
+}
+async function doRegDev(){
+  const name=document.getElementById('dev-name').value.trim();
+  if(!name){toast('Enter device name',false);return;}
+  try{
+    const res=await api('POST','/identity/register',{alias:name,type:'machine'});
+    toast('Device registered: '+res.did.slice(0,20)+'…');
+    document.getElementById('dev-name').value='';
+    await refreshCache(); renderDevs(); fillPmSels(); fillVfySels();
+  }catch(e){toast('Failed: '+e.message,false);}
+}
+function fillPmSels(){
+  const ops=document.getElementById('pm-op');
+  const devs=document.getElementById('pm-dev');
+  if(!ops||!devs) return;
+  ops.innerHTML=CACHE.operators.length
+    ?CACHE.operators.map(o=>`<option value="${o.did}" data-name="${o.alias}">${o.alias}</option>`).join('')
+    :'<option value="">No approved operators</option>';
+  const allDevs=[...CACHE.machines,...CACHE.pending.filter(p=>p.type==='machine')];
+  devs.innerHTML=allDevs.length
+    ?allDevs.map(d=>`<option value="${d.did}" data-name="${d.alias}">${d.alias}</option>`).join('')
+    :'<option value="">No devices</option>';
+}
+function renderPerms(){
+  const el=document.getElementById('a-permlist');
+  const ps=loadPerms();
+  if(!ps.length){el.innerHTML='<div style="font-size:.8rem;color:var(--text-muted)">No permissions issued yet.</div>';return;}
+  el.innerHTML=`<div class="panel" style="padding:0 18px">${ps.map(p=>`
+    <div class="oprow">
+      <div class="opav">${(p.opName||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="opname">${p.opName} → ${p.devName}</div>
+        <div class="opfac mono" style="font-size:.66rem;color:var(--text-faint)">${p.opDid.slice(0,36)}…</div>
+        <div class="chips" style="margin-top:5px">${p.actions.map(a=>`<span class="chip">${a}</span>`).join('')}</div>
+      </div>
+      <span class="badge bg-teal">VC</span>
+    </div>`).join('')}</div>`;
+}
+async function doIssuePerm(){
+  if(!adminDid){toast('Admin DID not set — re-login',false);return;}
+  const opSel=document.getElementById('pm-op');
+  const devSel=document.getElementById('pm-dev');
+  const opDid=opSel.value;
+  const machineDid=devSel.value;
+  const opName=opSel.selectedOptions[0]?.dataset.name||opDid;
+  const devName=devSel.selectedOptions[0]?.dataset.name||machineDid;
+  const exp=document.getElementById('pm-exp').value||'2026-12-31';
+  const actions=[...document.querySelectorAll('.permcheck input:checked')].map(i=>i.value);
+  const out=document.getElementById('pm-out');
+  if(!opDid||!machineDid){out.innerHTML='<div class="notice n-amber">Select operator and device.</div>';return;}
+  if(!actions.length){out.innerHTML='<div class="notice n-amber">Select at least one action.</div>';return;}
+  out.innerHTML='<div class="notice n-info">Issuing VC on Sepolia…</div>';
+  try{
+    const res=await api('POST','/permit/issue',{issuerDid:adminDid,holderDid:opDid,machineDid,actions});
+    addPerm({opDid,machineDid,actions,exp,credential:res.credential,opName,devName});
+    out.innerHTML=`<div class="notice n-info">✅ VC issued — <strong>${opName}</strong> on <strong>${devName}</strong> · ${actions.join(', ')}</div>`;
+    renderPerms();
+    toast('Credential issued');
+  }catch(e){out.innerHTML=`<div class="notice n-amber">✕ ${e.message}</div>`;}
+}
+function fillVfySels(){
+  const ops=document.getElementById('vfy-op');
+  const devs=document.getElementById('vfy-dev');
+  if(!ops||!devs) return;
+  const allOps=[...CACHE.operators,...CACHE.pending.filter(p=>p.type==='operator')];
+  ops.innerHTML='<option value="">Select operator…</option>'+allOps.map(o=>`<option value="${o.did}">${o.alias||o.did.slice(0,24)} [${o.status||'approved'}]</option>`).join('');
+  const allDevs=[...CACHE.machines,...CACHE.pending.filter(p=>p.type==='machine')];
+  devs.innerHTML='<option value="">Select device…</option>'+allDevs.map(d=>`<option value="${d.did}">${d.alias||d.did.slice(0,24)}</option>`).join('');
+}
+async function doVerify(){
+  const operatorDid=document.getElementById('vfy-op').value;
+  const machineDid=document.getElementById('vfy-dev').value;
+  const action=document.getElementById('vfy-act').value;
+  const out=document.getElementById('vfy-out');
+  if(!operatorDid||!machineDid){out.innerHTML='';return;}
+  const perm=loadPerms().find(p=>p.opDid===operatorDid&&p.machineDid===machineDid);
+  if(!perm){
+    const op=CACHE.operators.find(o=>o.did===operatorDid)||CACHE.pending.find(p=>p.did===operatorDid);
+    const dv=CACHE.machines.find(d=>d.did===machineDid)||CACHE.pending.find(p=>p.did===machineDid);
+    out.innerHTML=denied('Gate ③a — VC Exists','No Verifiable Credential found for this operator+device pair. Issue a permission first.',op,dv,action);
+    return;
+  }
+  out.innerHTML='<div class="notice n-info">Running AAA gate check…</div>';
+  try{
+    const res=await api('POST','/action/perform',{credential:perm.credential,operatorDid,machineDid,action});
+    const op={alias:perm.opName,did:operatorDid};
+    const dv={alias:perm.devName,did:machineDid};
+    if(res.authorized){
+      out.innerHTML=authorizedHTML(op,dv,perm,action,res);
+    } else {
+      out.innerHTML=denied('Gate Check Failed',res.reason||'Unauthorized',op,dv,action);
+    }
+  }catch(e){out.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ Error</div><div class="vf"><span class="vl">Details</span><span>${e.message}</span></div></div>`;}
+}
+function authorizedHTML(op,dv,p,act,res){
+  return `<div class="vresult ok">
+    <div class="vtitle" style="color:var(--green)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>AUTHORIZED — All gates passed</div>
+    <div class="vf"><span class="vl">Operator</span><span>${op.alias}</span></div>
+    <div class="vf"><span class="vl">Operator DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${op.did}</span></div>
+    <div class="vf"><span class="vl">Resolved via</span><span><span class="badge ${res.operatorSource==='chain'?'bg-teal':'bg-slate'}">${res.operatorSource==='chain'?'ERC-1056 Sepolia (C1)':'Local MongoDB'}</span></span></div>
+    <div class="vf"><span class="vl">Device</span><span>${dv.alias}</span></div>
+    <div class="vf"><span class="vl">Requested Action</span><span><span class="chip" style="display:inline-flex">${act}</span></span></div>
+    <div class="vf"><span class="vl">All Allowed</span><span>${p.actions.join(', ')}</span></div>
+    <div class="vf"><span class="vl">Audit Event ID</span><span class="mono">${res.auditEventId||'—'}</span></div>
+    ${res.offlineMode?'<div class="vf"><span class="vl">Mode</span><span class="badge bg-amber">⚡ Offline fallback (C4)</span></div>':''}
+  </div>`;
+}
+function denied(gate,reason,op,dv,act){
+  return `<div class="vresult no">
+    <div class="vtitle" style="color:var(--red)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>DENIED — ${gate}</div>
+    ${op?`<div class="vf"><span class="vl">Operator</span><span>${op.alias||op.did}</span></div>`:''}
+    ${dv?`<div class="vf"><span class="vl">Device</span><span>${dv.alias||dv.did}</span></div>`:''}
+    <div class="vf"><span class="vl">Action</span><span>${act}</span></div>
+    <div class="vf"><span class="vl">Reason</span><span style="color:var(--red);font-weight:600">${reason}</span></div>
+  </div>`;
+}
+async function renderAudit(){
+  const el=document.getElementById('a-auditlist');
+  el.innerHTML='<div style="font-size:.8rem;color:var(--text-muted);padding:12px 0">Loading…</div>';
+  try{
+    const res=await api('GET','/action/denied');
+    const denied=res.denied||[];
+    if(!denied.length){el.innerHTML='<div style="padding:14px 0;font-size:.8rem;color:var(--text-muted)">No denied events yet.</div>';return;}
+    el.innerHTML=denied.map(e=>`
+      <div class="logrow">
+        <div class="logdot r"></div>
+        <div style="flex:1">
+          <div><span class="mono" style="font-size:.76rem">${e.operatorDid?.slice(0,28)||'?'}…</span> → <span class="mono" style="font-size:.76rem">${e.machineDid?.slice(0,28)||'?'}…</span>
+            — <span class="mono" style="font-size:.76rem">${e.action}</span>
+            <span class="badge bg-red" style="margin-left:5px">✕ Denied</span>
+          </div>
+          <div class="logmeta">${e.timestamp||e.createdAt||''} · ${e.reason||''}</div>
+        </div>
+      </div>`).join('');
+  }catch(e){el.innerHTML=`<div style="font-size:.8rem;color:var(--red);padding:12px 0">Failed to load: ${e.message}</div>`;}
+}
+
+</script>
