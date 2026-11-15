@@ -1,4 +1,4 @@
-import { agent } from "../../agent.js";
+import { agent } from "../agent.js";
 import IdentityModel from "../models/Identity.js";
 
 /**

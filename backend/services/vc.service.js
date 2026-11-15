@@ -1,4 +1,4 @@
-import { agent } from "../../agent.js";
+import { agent } from "../agent.js";
 import { verifyJWT, decodeJWT } from "did-jwt";
 
 

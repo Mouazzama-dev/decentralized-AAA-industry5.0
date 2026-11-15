@@ -1,5 +1,5 @@
 import IdentityModel from "../models/Identity.js";
-import { agent } from "../../agent.js";
+import { agent } from "../agent.js";
 
 // C4: resolve a DID and store its DID document in MongoDB for offline verification.
 // Called automatically when a platformRoot trusted issuer is added.

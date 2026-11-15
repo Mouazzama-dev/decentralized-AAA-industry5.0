@@ -6,7 +6,7 @@ import { getRegistryContract, wallet } from "../blockchain/factoryRegistry.contr
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ACCESS_LOG_ARTIFACT = JSON.parse(
-    readFileSync(join(__dirname, "../../access-log/out/AccessLog.sol/AccessLog.json"), "utf8")
+    readFileSync(join(__dirname, "../abis/AccessLog.json"), "utf8")
 );
 
 // Convert a human-readable factory name to bytes32 (keccak256 hash)
