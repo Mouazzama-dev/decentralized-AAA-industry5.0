@@ -3,6 +3,7 @@ import {
     getAllIdentities,
     approveIdentity
 } from "../services/identity.service.js";
+import { agent } from "../agent.js";
 import {
     addTrustedIssuer,
     getTrustedIssuersDetail,
@@ -164,6 +165,18 @@ const getCachedKeys = async (req, res) => {
     }
 };
 
+// Returns the first DID this agent actually manages — used by the dashboard
+// to set adminDid to a DID whose private key exists in the local JSON store.
+const getAgentDid = async (req, res) => {
+    try {
+        const dids = await agent.didManagerFind();
+        if (dids.length === 0) return res.status(404).json({ error: "No agent DIDs found" });
+        res.json({ did: dids[0].did });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 export {
     register,
     getAll,
@@ -171,5 +184,6 @@ export {
     addTrust,
     getTrust,
     cacheRootKey,
-    getCachedKeys
+    getCachedKeys,
+    getAgentDid
 };

@@ -476,9 +476,8 @@ function showView(id){
   if(id==='admin-dash'){
     initAdminDash();
     if(!adminDid){
-      api('GET','/identity/all').then(data=>{
-        const ops=data.operators||[];
-        if(ops.length) adminDid=ops[0].did;
+      api('GET','/identity/agent-did').then(data=>{
+        if(data.did) adminDid=data.did;
       }).catch(()=>{});
     }
   }

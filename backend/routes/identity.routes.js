@@ -7,7 +7,8 @@ import {
     addTrust,
     getTrust,
     cacheRootKey,
-    getCachedKeys
+    getCachedKeys,
+    getAgentDid
 } from "../controllers/identity.controller.js";
 
 
@@ -17,6 +18,7 @@ const router = express.Router();
 router.post("/register", register);
 router.get("/all", getAll);
 router.post("/approve", approve);
+router.get("/agent-did", getAgentDid);
 
 // C2: trusted VC issuer management
 router.post("/trust", addTrust);   // { did, role? }

@@ -34,6 +34,13 @@ const saveStore = () => {
     } catch {}
 }
 
+// data-store-json calls notifyUpdate(oldState, newState) after every write.
+// We use it to flush changes to disk immediately so nothing is lost on crash.
+store.notifyUpdate = async (_old, newState) => {
+    Object.assign(store, newState)
+    saveStore()
+}
+
 setInterval(saveStore, 5000).unref()
 process.on('SIGTERM', saveStore)
 
