@@ -1,0 +1,9 @@
+node_modules
+.env
+*.db
+*.sqlite
+keys/
+*.pem
+*.key
+audit.db
+database.sqlite

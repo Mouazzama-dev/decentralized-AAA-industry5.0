@@ -11,7 +11,7 @@ const connectSQLite = async()=>{
     db = await open({
 
         filename:
-        "./audit.db",
+        process.env.SQLITE_PATH || "./audit.db",
 
         driver:
         sqlite3.Database

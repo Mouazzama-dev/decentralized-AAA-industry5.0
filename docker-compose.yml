@@ -1,0 +1,18 @@
+services:
+
+  aaa-backend:
+    build:
+      context: ./backend
+    container_name: smarte-aaa
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - SQLITE_PATH=/app/data/audit.db
+    volumes:
+      - sqlite-data:/app/data
+
+volumes:
+  sqlite-data:
