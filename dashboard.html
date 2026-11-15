@@ -672,26 +672,40 @@ async function denyOp(did){
 }
 function renderDevs(){
   const all=[...CACHE.machines,...CACHE.pending.filter(p=>p.type==='machine')];
-  document.getElementById('a-devlist').innerHTML=all.length?all.map(d=>`
-    <div class="dcard">
+  document.getElementById('a-devlist').innerHTML=all.length?all.map(d=>{
+    const isPending=d.status==='PENDING'||CACHE.pending.some(p=>p.did===d.did);
+    return `<div class="dcard">
       <div style="display:flex;gap:14px;align-items:flex-start">
         <div class="qrbox">QR<br><span class="mono" style="font-size:.55rem">${d.did?.slice(-8)||'—'}</span></div>
         <div style="flex:1">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-            <div><div class="dname">${d.alias||'Device'}</div><div class="dfac">${d.status||'registered'}</div></div>
-            <span class="badge ${d.status==='ACTIVE'||!d.status?'bg-teal':'bg-amber'}">${d.status||'Active'}</span>
+            <div><div class="dname">${d.alias||'Device'}</div><div class="dfac">${d.status||'ACTIVE'}</div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              ${isPending?`<button class="btn btn-sm btn-success" onclick="approveDev('${d.did}')">Approve</button>`:''}
+              <span class="badge ${isPending?'bg-amber':'bg-teal'}">${isPending?'PENDING':'ACTIVE'}</span>
+            </div>
           </div>
           <div class="ddid" style="margin-top:6px">${d.did}</div>
         </div>
       </div>
-    </div>`).join(''):'<div style="font-size:.8rem;color:var(--text-muted)">No devices registered yet.</div>';
+    </div>`;
+  }).join(''):'<div style="font-size:.8rem;color:var(--text-muted)">No devices registered yet.</div>';
+}
+async function approveDev(did){
+  try{
+    await api('POST','/identity/approve',{did});
+    toast('Device approved');
+    await refreshCache(); renderDevs(); fillPmSels(); fillVfySels();
+  }catch(e){toast('Approve failed: '+e.message,false);}
 }
 async function doRegDev(){
   const name=document.getElementById('dev-name').value.trim();
   if(!name){toast('Enter device name',false);return;}
   try{
     const res=await api('POST','/identity/register',{alias:name,type:'machine'});
-    toast('Device registered: '+res.did.slice(0,20)+'…');
+    // Machines are auto-approved — no human approval needed unlike operators
+    await api('POST','/identity/approve',{did:res.did});
+    toast('Device registered & approved: '+res.did.slice(0,20)+'…');
     document.getElementById('dev-name').value='';
     await refreshCache(); renderDevs(); fillPmSels(); fillVfySels();
   }catch(e){toast('Failed: '+e.message,false);}
@@ -738,6 +752,8 @@ async function doIssuePerm(){
   if(!actions.length){out.innerHTML='<div class="notice n-amber">Select at least one action.</div>';return;}
   out.innerHTML='<div class="notice n-info">Issuing VC on Sepolia…</div>';
   try{
+    // Ensure the issuer DID is trusted before issuing
+    await api('POST','/identity/trust',{did:adminDid,role:'platformRoot'}).catch(()=>{});
     const res=await api('POST','/permit/issue',{issuerDid:adminDid,holderDid:opDid,machineDid,actions});
     addPerm({opDid,machineDid,actions,exp,credential:res.credential,opName,devName});
     out.innerHTML=`<div class="notice n-info">✅ VC issued — <strong>${opName}</strong> on <strong>${devName}</strong> · ${actions.join(', ')}</div>`;
@@ -805,21 +821,62 @@ async function renderAudit(){
   const el=document.getElementById('a-auditlist');
   el.innerHTML='<div style="font-size:.8rem;color:var(--text-muted);padding:12px 0">Loading…</div>';
   try{
-    const res=await api('GET','/action/denied');
-    const denied=res.denied||[];
-    if(!denied.length){el.innerHTML='<div style="padding:14px 0;font-size:.8rem;color:var(--text-muted)">No denied events yet.</div>';return;}
-    el.innerHTML=denied.map(e=>`
-      <div class="logrow">
-        <div class="logdot r"></div>
-        <div style="flex:1">
-          <div><span class="mono" style="font-size:.76rem">${e.operatorDid?.slice(0,28)||'?'}…</span> → <span class="mono" style="font-size:.76rem">${e.machineDid?.slice(0,28)||'?'}…</span>
-            — <span class="mono" style="font-size:.76rem">${e.action}</span>
-            <span class="badge bg-red" style="margin-left:5px">✕ Denied</span>
+    const [deniedRes, authorizedRes, chainRes] = await Promise.all([
+      api('GET','/action/denied').catch(()=>({denied:[]})),
+      api('GET','/audit/all').catch(()=>api('GET','/audit/pending').catch(()=>[])),
+      api('GET','/batch/network-status').catch(()=>null)
+    ]);
+    const denied = (deniedRes.denied||[]).map(e=>({...e, ok:false}));
+    // /api/audit/pending returns an array directly
+    const rawAuth = Array.isArray(authorizedRes) ? authorizedRes : (authorizedRes.events||[]);
+    const authorized = rawAuth.map(e=>({
+      operatorDid:e.operatorDid, machineDid:e.deviceDid,
+      action:e.action, timestamp:e.timestamp, status:e.status,
+      batchId:e.batchId, txHash:e.txHash, ok:true
+    }));
+    const all=[...authorized,...denied].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+
+    // Chain status banner
+    const rpcUp = chainRes?.networkUp ?? chainRes?.rpcState==='UP';
+    const unanchored = authorized.filter(e=>!e.batchId).length;
+    const chainBanner=`<div class="panel" style="margin-bottom:14px">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:.72rem;font-weight:600;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">Blockchain Anchoring — Sepolia</div>
+          <div style="font-size:.82rem">
+            RPC: <span style="color:${rpcUp?'var(--green)':'var(--red)'}">● ${rpcUp?'Online':'Offline'}</span>
+            &nbsp;·&nbsp; Authorized events: <strong>${authorized.length}</strong>
+            &nbsp;·&nbsp; Awaiting batch: <strong style="color:${unanchored?'var(--amber)':'var(--green)'}">${unanchored}</strong>
           </div>
-          <div class="logmeta">${e.timestamp||e.createdAt||''} · ${e.reason||''}</div>
+          <div style="font-size:.72rem;color:var(--text-faint);margin-top:3px">Sync worker runs every 10s. Events batch → Merkle root → Sepolia txHash.</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="createBatch()">⛓ Create Batch Now</button>
+      </div>
+    </div>`;
+
+    if(!all.length){el.innerHTML=chainBanner+'<div style="padding:14px 0;font-size:.8rem;color:var(--text-muted)">No events yet.</div>';return;}
+    el.innerHTML=chainBanner+all.map(e=>`
+      <div class="logrow">
+        <div class="logdot ${e.ok?'g':'r'}"></div>
+        <div style="flex:1">
+          <div>
+            <span class="mono" style="font-size:.74rem">${(e.operatorDid||'?').slice(0,30)}…</span> →
+            <span class="mono" style="font-size:.74rem">${(e.machineDid||'?').slice(0,30)}…</span>
+            — <span class="mono" style="font-size:.76rem;font-weight:600">${e.action}</span>
+            <span class="badge ${e.ok?'bg-green':'bg-red'}" style="margin-left:5px">${e.ok?'✓ Authorized':'✕ Denied'}</span>
+            ${e.ok?`<span class="badge ${e.batchId?'bg-teal':'bg-amber'}" style="margin-left:3px">${e.batchId?'⛓ Batched':'⏳ Pending batch'}</span>`:''}
+          </div>
+          <div class="logmeta">${e.timestamp||''} ${e.reason?' · '+e.reason:''} ${e.txHash?' · tx: '+e.txHash.slice(0,18)+'…':''}</div>
         </div>
       </div>`).join('');
   }catch(e){el.innerHTML=`<div style="font-size:.8rem;color:var(--red);padding:12px 0">Failed to load: ${e.message}</div>`;}
+}
+async function createBatch(){
+  try{
+    const res=await api('GET','/batch/create');
+    toast(`Batch created — ${res.batch?.length||0} events → Merkle root pending Sepolia sync`);
+    setTimeout(renderAudit, 1500);
+  }catch(e){toast('Batch failed: '+e.message,false);}
 }
 
 </script>

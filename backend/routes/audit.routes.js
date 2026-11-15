@@ -1,11 +1,9 @@
 import express from "express";
 
 import {
-
     createEvent,
-
-    pendingEvents
-
+    pendingEvents,
+    allEvents
 } from "../controllers/audit.controller.js";
 
 
@@ -24,6 +22,11 @@ router.post(
 router.get(
     "/pending",
     pendingEvents
+);
+
+router.get(
+    "/all",
+    allEvents
 );
 
 

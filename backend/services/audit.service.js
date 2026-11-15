@@ -89,10 +89,13 @@ const getPendingEvents = async()=>{
 
 
 
+const getAllEvents = async () => {
+    const db = getDB();
+    return db.all(`SELECT * FROM events ORDER BY id DESC LIMIT 200`);
+};
+
 export {
-
     createAuditEvent,
-
-    getPendingEvents
-
+    getPendingEvents,
+    getAllEvents
 };

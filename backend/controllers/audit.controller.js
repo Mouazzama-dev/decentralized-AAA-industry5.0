@@ -1,6 +1,7 @@
 import {
     createAuditEvent,
-    getPendingEvents
+    getPendingEvents,
+    getAllEvents
 } from "../services/audit.service.js";
 
 
@@ -110,10 +111,17 @@ const pendingEvents = async(req,res)=>{
 
 
 
+const allEvents = async(req,res)=>{
+    try{
+        const events = await getAllEvents();
+        res.json(events);
+    }catch(error){
+        res.status(500).json({ error:error.message });
+    }
+};
+
 export {
-
     createEvent,
-
-    pendingEvents
-
+    pendingEvents,
+    allEvents
 };
