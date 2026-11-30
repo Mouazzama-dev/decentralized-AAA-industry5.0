@@ -37,6 +37,13 @@ const IdentitySchema = new mongoose.Schema({
     cachedDIDDocuments: {
         type: Array,
         default: []
+    },
+
+    // Issued VCs stored server-side so the operator portal works from any browser.
+    // Each entry: { opDid, opName, machineDid, devName, actions, exp, credential, issuedAt }
+    issuedVCs: {
+        type: Array,
+        default: []
     }
 
 }, {

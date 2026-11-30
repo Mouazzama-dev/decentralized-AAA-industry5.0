@@ -1,5 +1,6 @@
 <title>SMART-E AAA Portal</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root {
   --bg:#F1F5F9; --surface:#FFFFFF; --surface-2:#F8FAFC; --border:#E2E8F0;
@@ -151,7 +152,16 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 @media(max-width:480px){.frow{grid-template-columns:1fr;}}
 
 /* QR */
-.qrbox{width:72px;height:72px;background:var(--surface-2);border:2px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--text-faint);text-align:center;flex-shrink:0;}
+.qrbox{width:84px;height:84px;background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.qrbox img,.qrbox canvas{width:80px!important;height:80px!important;display:block;}
+
+/* GATE PANEL */
+.gate-panel{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);}
+.gate-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.78rem;}
+.gate-num{font-weight:700;min-width:30px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);font-size:.72rem;}
+.gate-lbl{flex:1;}
+.gate-det{font-size:.68rem;padding:2px 6px;border-radius:4px;background:var(--teal-bg);color:var(--teal);font-weight:600;}
+.gate-icon{font-weight:800;min-width:14px;text-align:right;font-size:.86rem;}
 
 /* NOTICE */
 .notice{padding:11px 14px;border-radius:8px;font-size:.8rem;margin-bottom:16px;display:flex;align-items:flex-start;gap:8px;}
@@ -268,10 +278,16 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
         <div id="op-devlist"></div>
       </div>
       <div id="op-tab-check" hidden>
-        <div class="ph"><div class="ph-title">Check Device Access</div><div class="ph-desc">Enter a device DID (read from its QR code) to verify your authorisation.</div></div>
+        <div class="ph"><div class="ph-title">Check Device Access</div><div class="ph-desc">Scan the QR code on a device or paste its DID — runs the full Gate ①②③a③b③c check.</div></div>
         <div class="panel">
-          <div class="field"><label>Device DID</label><input id="op-chk-did" class="mono" placeholder="did:ethr:sepolia:0x…" style="font-size:.76rem"/></div>
-          <button class="btn btn-p" onclick="opCheckAccess()">Verify Access</button>
+          <div class="field"><label>Device DID (scan QR or paste)</label><input id="op-chk-did" class="mono" placeholder="did:ethr:sepolia:0x…" style="font-size:.76rem"/></div>
+          <div class="field"><label>Action to perform</label>
+            <select id="op-chk-act">
+              <option>INSPECT</option><option>WELD</option><option>REBOOT</option>
+              <option>CONFIGURE</option><option>MONITOR</option><option>EMERGENCY_STOP</option>
+            </select>
+          </div>
+          <button class="btn btn-p" onclick="opCheckAccess()">Run Gate Check</button>
           <div id="op-chk-out"></div>
         </div>
       </div>
@@ -535,9 +551,16 @@ function opTab(t,el){
   if(t==='devices') renderOpDevs();
   if(t==='creds') renderOpCreds();
 }
-function renderOpDevs(){
-  const mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+async function renderOpDevs(){
   const el=document.getElementById('op-devlist');
+  el.innerHTML='<div class="notice n-info">Loading…</div>';
+  let mine=[];
+  try{
+    const data=await api('GET',`/permit/list?did=${encodeURIComponent(CUR_OP.did)}`);
+    mine=data.credentials||[];
+  }catch{
+    mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+  }
   if(!mine.length){el.innerHTML='<div class="notice n-amber">No devices authorised yet. Contact the platform admin.</div>';return;}
   el.innerHTML=mine.map(p=>`
     <div class="dcard">
@@ -553,9 +576,16 @@ function renderOpDevs(){
       <div style="font-size:.68rem;color:var(--text-faint);margin-top:8px">Expires: ${p.exp||'—'}</div>
     </div>`).join('');
 }
-function renderOpCreds(){
-  const mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+async function renderOpCreds(){
   const el=document.getElementById('op-vclist');
+  el.innerHTML='<div class="notice n-info">Loading…</div>';
+  let mine=[];
+  try{
+    const data=await api('GET',`/permit/list?did=${encodeURIComponent(CUR_OP.did)}`);
+    mine=data.credentials||[];
+  }catch{
+    mine=loadPerms().filter(p=>p.opDid===CUR_OP?.did);
+  }
   if(!mine.length){el.innerHTML='<div class="notice n-amber">No credentials issued yet.</div>';return;}
   el.innerHTML=mine.map(p=>`
     <div class="panel" style="margin-bottom:10px">
@@ -566,19 +596,53 @@ function renderOpCreds(){
       <div class="vf"><span class="vl">Subject DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${p.opDid}</span></div>
       <div class="vf"><span class="vl">Machine DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${p.machineDid}</span></div>
       <div class="vf"><span class="vl">allowedActions</span><span>${p.actions.join(', ')}</span></div>
-      <div class="vf"><span class="vl">JWT (first 60)</span><span class="mono" style="font-size:.64rem;word-break:break-all">${p.credential.slice(0,60)}…</span></div>
+      <div class="vf"><span class="vl">JWT (first 60)</span><span class="mono" style="font-size:.64rem;word-break:break-all">${typeof p.credential==='string'?p.credential.slice(0,60):p.credential?.proof?.jwt?.slice(0,60)||'—'}…</span></div>
     </div>`).join('');
+}
+function gatePanel(gates,operatorSource){
+  const defs=[
+    {key:'g1', num:'①',  label:'Operator DID on-chain'},
+    {key:'g2', num:'②',  label:'Operator ACTIVE in system'},
+    {key:'g3a',num:'③a', label:'VC exists for operator + device'},
+    {key:'g3b',num:'③b', label:'VC signature valid (Veramo JWT)'},
+    {key:'g3c',num:'③c', label:'Action permitted'},
+  ];
+  return `<div class="gate-panel">${defs.map(d=>{
+    const v=gates?gates[d.key]:null;
+    const icon=v===true?'✓':v===false?'✗':'—';
+    const ic=v===true?'var(--green)':v===false?'var(--red)':'var(--text-faint)';
+    const det=(d.key==='g1'&&v===true&&operatorSource)?`<span class="gate-det">${operatorSource==='chain'?'ERC-1056 Sepolia':'Local MongoDB'}</span>`:'';
+    return `<div class="gate-row"><span class="gate-num">${d.num}</span><span class="gate-lbl">${d.label}</span>${det}<span class="gate-icon" style="color:${ic}">${icon}</span></div>`;
+  }).join('')}</div>`;
 }
 async function opCheckAccess(){
   const machineDid=document.getElementById('op-chk-did').value.trim();
+  const action=document.getElementById('op-chk-act').value;
   const el=document.getElementById('op-chk-out');
-  if(!machineDid||!CUR_OP) return;
-  const p=loadPerms().find(x=>x.opDid===CUR_OP.did&&x.machineDid===machineDid);
-  if(!p){el.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ Not Authorised</div><div class="vf"><span class="vl">Reason</span><span>No VC issued for this device</span></div></div>`;return;}
-  el.innerHTML=`<div class="vresult ok"><div class="vtitle" style="color:var(--green)">✓ Authorised</div>
-    <div class="vf"><span class="vl">Device</span><span>${p.devName}</span></div>
-    <div class="vf"><span class="vl">Allowed Actions</span><span>${p.actions.join(', ')}</span></div>
-  </div>`;
+  if(!machineDid||!CUR_OP){el.innerHTML='';return;}
+  el.innerHTML='<div class="notice n-info">Running gate check…</div>';
+  let perm=loadPerms().find(x=>x.opDid===CUR_OP.did&&x.machineDid===machineDid);
+  if(!perm){
+    try{const data=await api('GET',`/permit/list?did=${encodeURIComponent(CUR_OP.did)}`);perm=(data.credentials||[]).find(p=>p.machineDid===machineDid);}catch{}
+  }
+  if(!perm){
+    const noVcGates={g1:true,g2:true,g3a:false,g3b:null,g3c:null};
+    el.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ DENIED — Gate ③a</div>${gatePanel(noVcGates)}<div class="vf" style="margin-top:8px"><span class="vl">Reason</span><span style="color:var(--red)">No VC issued for this device</span></div></div>`;
+    return;
+  }
+  try{
+    const res=await api('POST','/action/perform',{credential:perm.credential,operatorDid:CUR_OP.did,machineDid,action});
+    if(res.authorized){
+      el.innerHTML=`<div class="vresult ok"><div class="vtitle" style="color:var(--green)">✓ AUTHORIZED — All gates passed</div>
+        <div class="vf"><span class="vl">Device</span><span>${perm.devName||machineDid}</span></div>
+        <div class="vf"><span class="vl">Action</span><span><span class="chip" style="display:inline-flex">${action}</span></span></div>
+        <div class="vf"><span class="vl">Allowed</span><span>${perm.actions.join(', ')}</span></div>
+        ${gatePanel(res.gates,res.operatorSource)}
+      </div>`;
+    }else{
+      el.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ DENIED</div>${gatePanel(res.gates)}<div class="vf" style="margin-top:8px"><span class="vl">Reason</span><span style="color:var(--red)">${res.reason}</span></div></div>`;
+    }
+  }catch(e){el.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ Error</div><div class="vf"><span class="vl">Details</span><span>${e.message}</span></div></div>`;}
 }
 
 // ── ADMIN DASH ──
@@ -671,11 +735,17 @@ async function denyOp(did){
 }
 function renderDevs(){
   const all=[...CACHE.machines,...CACHE.pending.filter(p=>p.type==='machine')];
-  document.getElementById('a-devlist').innerHTML=all.length?all.map(d=>{
+  const el=document.getElementById('a-devlist');
+  if(!all.length){el.innerHTML='<div style="font-size:.8rem;color:var(--text-muted)">No devices registered yet.</div>';return;}
+  el.innerHTML=all.map(d=>{
     const isPending=d.status==='PENDING'||CACHE.pending.some(p=>p.did===d.did);
+    const qid='qr-'+d.did.replace(/[^a-zA-Z0-9]/g,'_');
     return `<div class="dcard">
       <div style="display:flex;gap:14px;align-items:flex-start">
-        <div class="qrbox">QR<br><span class="mono" style="font-size:.55rem">${d.did?.slice(-8)||'—'}</span></div>
+        <div>
+          <div class="qrbox" id="${qid}"></div>
+          <button class="btn btn-sm" style="margin-top:5px;width:84px;font-size:.65rem" onclick="printQR('${d.did}','${(d.alias||'Device').replace(/'/g,"\\'")}',${d.markerId!=null?d.markerId:'null'})">🖨 Print QR</button>
+        </div>
         <div style="flex:1">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
             <div><div class="dname">${d.alias||'Device'}</div><div class="dfac">${d.status||'ACTIVE'}</div></div>
@@ -685,10 +755,44 @@ function renderDevs(){
             </div>
           </div>
           <div class="ddid" style="margin-top:6px">${d.did}</div>
+          ${d.markerId!=null?`<div style="margin-top:4px;font-size:.72rem;color:var(--text-muted)">AprilTag marker: <strong style="color:var(--accent)">#${d.markerId}</strong></div>`:''}
         </div>
       </div>
     </div>`;
-  }).join(''):'<div style="font-size:.8rem;color:var(--text-muted)">No devices registered yet.</div>';
+  }).join('');
+  // Generate QR codes after DOM is set
+  all.forEach(d=>{
+    const qid='qr-'+d.did.replace(/[^a-zA-Z0-9]/g,'_');
+    const qel=document.getElementById(qid);
+    if(qel&&window.QRCode) new QRCode(qel,{text:d.did,width:80,height:80,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+  });
+}
+function printQR(did,alias,markerId){
+  const tmp=document.createElement('div');
+  document.body.appendChild(tmp);
+  if(window.QRCode) new QRCode(tmp,{text:did,width:200,height:200,colorDark:'#000',colorLight:'#fff'});
+  setTimeout(()=>{
+    const canvas=tmp.querySelector('canvas');
+    const imgSrc=canvas?canvas.toDataURL():'';
+    document.body.removeChild(tmp);
+    const win=window.open('','_blank','width=420,height=520');
+    if(!win) return;
+    win.document.write(`<!DOCTYPE html><html><head><title>QR — ${alias}</title>
+    <style>body{font-family:sans-serif;text-align:center;padding:28px;background:#fff}
+    h2{margin:0 0 4px;font-size:18px}
+    .marker{font-size:13px;font-weight:700;color:#00C2A8;margin-bottom:8px}
+    p{font-size:10px;color:#555;word-break:break-all;max-width:220px;margin:8px auto 20px}
+    img{display:block;margin:0 auto;border:1px solid #ddd;border-radius:4px}
+    button{padding:8px 20px;margin-top:16px;cursor:pointer;background:#00C2A8;border:none;border-radius:6px;color:#fff;font-size:14px}
+    @media print{button{display:none}}</style></head><body>
+    <h2>${alias}</h2>
+    ${markerId!=null?`<div class="marker">AprilTag #${markerId}</div>`:''}
+    <img src="${imgSrc}" width="200" height="200"/>
+    <p>${did}</p>
+    <button onclick="window.print()">Print</button>
+    </body></html>`);
+    win.document.close();
+  },120);
 }
 async function approveDev(did){
   try{
@@ -753,7 +857,7 @@ async function doIssuePerm(){
   try{
     // Ensure the issuer DID is trusted before issuing
     await api('POST','/identity/trust',{did:adminDid,role:'platformRoot'}).catch(()=>{});
-    const res=await api('POST','/permit/issue',{issuerDid:adminDid,holderDid:opDid,machineDid,actions});
+    const res=await api('POST','/permit/issue',{issuerDid:adminDid,holderDid:opDid,machineDid,actions,opName,devName,exp});
     addPerm({opDid,machineDid,actions,exp,credential:res.credential,opName,devName});
     out.innerHTML=`<div class="notice n-info">✅ VC issued — <strong>${opName}</strong> on <strong>${devName}</strong> · ${actions.join(', ')}</div>`;
     renderPerms();
@@ -775,11 +879,17 @@ async function doVerify(){
   const action=document.getElementById('vfy-act').value;
   const out=document.getElementById('vfy-out');
   if(!operatorDid||!machineDid){out.innerHTML='';return;}
-  const perm=loadPerms().find(p=>p.opDid===operatorDid&&p.machineDid===machineDid);
+  let perm=loadPerms().find(p=>p.opDid===operatorDid&&p.machineDid===machineDid);
+  if(!perm){
+    try{
+      const data=await api('GET',`/permit/list?did=${encodeURIComponent(operatorDid)}`);
+      perm=(data.credentials||[]).find(p=>p.machineDid===machineDid);
+    }catch{}
+  }
   if(!perm){
     const op=CACHE.operators.find(o=>o.did===operatorDid)||CACHE.pending.find(p=>p.did===operatorDid);
     const dv=CACHE.machines.find(d=>d.did===machineDid)||CACHE.pending.find(p=>p.did===machineDid);
-    out.innerHTML=denied('Gate ③a — VC Exists','No Verifiable Credential found for this operator+device pair. Issue a permission first.',op,dv,action);
+    out.innerHTML=denied('Gate ③a — VC Exists','No Verifiable Credential found for this operator+device pair. Issue a permission first.',op,dv,action,{g1:true,g2:true,g3a:false,g3b:null,g3c:null});
     return;
   }
   out.innerHTML='<div class="notice n-info">Running AAA gate check…</div>';
@@ -790,7 +900,7 @@ async function doVerify(){
     if(res.authorized){
       out.innerHTML=authorizedHTML(op,dv,perm,action,res);
     } else {
-      out.innerHTML=denied('Gate Check Failed',res.reason||'Unauthorized',op,dv,action);
+      out.innerHTML=denied('Gate Check Failed',res.reason||'Unauthorized',op,dv,action,res.gates);
     }
   }catch(e){out.innerHTML=`<div class="vresult no"><div class="vtitle" style="color:var(--red)">✕ Error</div><div class="vf"><span class="vl">Details</span><span>${e.message}</span></div></div>`;}
 }
@@ -799,21 +909,22 @@ function authorizedHTML(op,dv,p,act,res){
     <div class="vtitle" style="color:var(--green)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>AUTHORIZED — All gates passed</div>
     <div class="vf"><span class="vl">Operator</span><span>${op.alias}</span></div>
     <div class="vf"><span class="vl">Operator DID</span><span class="mono" style="font-size:.68rem;word-break:break-all">${op.did}</span></div>
-    <div class="vf"><span class="vl">Resolved via</span><span><span class="badge ${res.operatorSource==='chain'?'bg-teal':'bg-slate'}">${res.operatorSource==='chain'?'ERC-1056 Sepolia (C1)':'Local MongoDB'}</span></span></div>
     <div class="vf"><span class="vl">Device</span><span>${dv.alias}</span></div>
     <div class="vf"><span class="vl">Requested Action</span><span><span class="chip" style="display:inline-flex">${act}</span></span></div>
     <div class="vf"><span class="vl">All Allowed</span><span>${p.actions.join(', ')}</span></div>
     <div class="vf"><span class="vl">Audit Event ID</span><span class="mono">${res.auditEventId||'—'}</span></div>
     ${res.offlineMode?'<div class="vf"><span class="vl">Mode</span><span class="badge bg-amber">⚡ Offline fallback (C4)</span></div>':''}
+    ${gatePanel(res.gates,res.operatorSource)}
   </div>`;
 }
-function denied(gate,reason,op,dv,act){
+function denied(gate,reason,op,dv,act,gates){
   return `<div class="vresult no">
     <div class="vtitle" style="color:var(--red)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>DENIED — ${gate}</div>
     ${op?`<div class="vf"><span class="vl">Operator</span><span>${op.alias||op.did}</span></div>`:''}
     ${dv?`<div class="vf"><span class="vl">Device</span><span>${dv.alias||dv.did}</span></div>`:''}
     <div class="vf"><span class="vl">Action</span><span>${act}</span></div>
     <div class="vf"><span class="vl">Reason</span><span style="color:var(--red);font-weight:600">${reason}</span></div>
+    ${gates?gatePanel(gates):''}
   </div>`;
 }
 async function renderAudit(){

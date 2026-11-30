@@ -23,65 +23,30 @@ const checkAuthorization = async ({
             verification = await verifyCredentialOffline(credential, getCachedDIDDocument);
             console.log("[C4] Offline VC verification succeeded (live path returned verified:false)");
         } catch (offlineErr) {
-            // Credential is actually invalid, or issuer not cached — deny.
-            return { authorized: false, reason: "Invalid credential" };
+            return { authorized: false, reason: "Invalid credential", failedGate: 'g3b' };
         }
     }
 
-    // Check ③b (C2): Verify issuer is a trusted DID for this gateway.
-    // Trusted issuers: local factory admin DID and/or Platform Root DID.
-    // If no trusted issuers are configured, this check is skipped (backward-compat).
     const issuerDid = verification.verifiableCredential?.issuer?.id
         ?? verification.verifiableCredential?.issuer;
 
     const trusted = await isIssuerTrusted(issuerDid);
     if (!trusted) {
-        return {
-            authorized: false,
-            reason: `VC issuer not trusted: ${issuerDid}`
-        };
+        return { authorized: false, reason: `VC issuer not trusted: ${issuerDid}`, failedGate: 'g3b' };
     }
 
+    const subject = verification.verifiableCredential?.credentialSubject;
 
-
-    // Step 2: Check credential data (use decoded output — works for both JWT string and object input)
-
-    const subject =
-        verification.verifiableCredential?.credentialSubject;
-
-
-
-    if(subject.id !== operatorDid){
-
-        return {
-            authorized:false,
-            reason:"Operator mismatch"
-        };
-
+    if (subject.id !== operatorDid) {
+        return { authorized: false, reason: "Operator mismatch", failedGate: 'g3a' };
     }
 
-
-
-    if(subject.machine !== machineDid){
-
-        return {
-            authorized:false,
-            reason:"Machine mismatch"
-        };
-
+    if (subject.machine !== machineDid) {
+        return { authorized: false, reason: "Machine mismatch", failedGate: 'g3a' };
     }
 
-
-
-    if(
-        !subject.allowedActions.includes(action)
-    ){
-
-        return {
-            authorized:false,
-            reason:"Action not permitted"
-        };
-
+    if (!subject.allowedActions.includes(action)) {
+        return { authorized: false, reason: "Action not permitted", failedGate: 'g3c' };
     }
 
 

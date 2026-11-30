@@ -1,6 +1,8 @@
 import {
     issuePermit,
-    verifyCredential
+    verifyCredential,
+    storeIssuedVC,
+    getVCsByOperator
 } from "../services/vc.service.js";
 
 
@@ -14,7 +16,10 @@ const issue = async(req,res)=>{
             issuerDid,
             holderDid,
             machineDid,
-            actions
+            actions,
+            opName,
+            devName,
+            exp
         } = req.body;
 
 
@@ -26,6 +31,15 @@ const issue = async(req,res)=>{
                 actions
             });
 
+        await storeIssuedVC({
+            opDid: holderDid,
+            opName: opName || holderDid,
+            machineDid,
+            devName: devName || machineDid,
+            actions,
+            exp: exp || null,
+            credential
+        });
 
         res.json({
 
@@ -75,7 +89,45 @@ const verify = async(req,res)=>{
 
 
 
+const list = async (req, res) => {
+    try {
+        const { did } = req.query;
+        if (!did) return res.status(400).json({ error: "did query param required" });
+        const credentials = await getVCsByOperator(did);
+        res.json({ credentials });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// GET /permit/actions?operatorDid=X&machineDid=Y
+// Returns the allowed actions from the operator's stored VC for a specific device.
+// Used by Mansur's device service to populate the actions menu in the AR panel.
+const actions = async (req, res) => {
+    try {
+        const { operatorDid, machineDid } = req.query;
+        if (!operatorDid || !machineDid) {
+            return res.status(400).json({ error: "operatorDid and machineDid query params required" });
+        }
+        const vcs = await getVCsByOperator(operatorDid);
+        const match = vcs.find(v => v.machineDid === machineDid);
+        if (!match) {
+            return res.status(404).json({ error: "No credential found for this operator-device pair" });
+        }
+        res.json({
+            operatorDid,
+            machineDid,
+            allowedActions: match.actions || [],
+            exp: match.exp || null
+        });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 export {
     issue,
-    verify
+    verify,
+    list,
+    actions
 };

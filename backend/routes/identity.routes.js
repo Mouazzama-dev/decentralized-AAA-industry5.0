@@ -8,7 +8,9 @@ import {
     getTrust,
     cacheRootKey,
     getCachedKeys,
-    getAgentDid
+    getAgentDid,
+    getByName,
+    getByMarker
 } from "../controllers/identity.controller.js";
 
 
@@ -19,6 +21,8 @@ router.post("/register", register);
 router.get("/all", getAll);
 router.post("/approve", approve);
 router.get("/agent-did", getAgentDid);
+router.get("/by-name", getByName);
+router.get("/by-marker", getByMarker);   // GET /identity/by-marker?marker=42
 
 // C2: trusted VC issuer management
 router.post("/trust", addTrust);   // { did, role? }

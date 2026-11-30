@@ -5,7 +5,9 @@ import IdentityModel from "../models/Identity.js";
 const registerIdentity = async ({
     alias,
     type,
-    allowedActions = []
+    allowedActions = [],
+    siteId,
+    family
 }) => {
 
     const identity = await agent.didManagerCreate({
@@ -25,17 +27,17 @@ const registerIdentity = async ({
         });
     }
 
-
-    store.pending.push({
+    const entry = {
         alias,
         did: identity.did,
         type,
         status: "PENDING",
-        allowedActions:
-            type === "machine"
-                ? allowedActions
-                : []
-    });
+        allowedActions: type === "machine" ? allowedActions : []
+    };
+    if (type === "machine" && siteId) entry.siteId = siteId;
+    if (type === "machine" && family)  entry.family  = family;
+
+    store.pending.push(entry);
 
 
     await store.save();
@@ -109,6 +111,7 @@ const approveIdentity = async (did) => {
 
     } else if (identity.type === "machine") {
 
+        identity.markerId = store.machines.length + 1;
         store.machines.push(identity);
 
     }
@@ -124,8 +127,35 @@ const approveIdentity = async (did) => {
 };
 
 
+const getIdentityByName = async (alias) => {
+    const store = await IdentityModel.findOne({ key: "main_store" });
+    if (!store) return null;
+    const needle = alias.toLowerCase();
+    const inOperators = store.operators.find(o => o.alias?.toLowerCase() === needle);
+    if (inOperators) return { ...inOperators, listType: "operators" };
+    const inMachines = store.machines.find(m => m.alias?.toLowerCase() === needle);
+    if (inMachines) return { ...inMachines, listType: "machines" };
+    const inPending = store.pending.find(p => p.alias?.toLowerCase() === needle);
+    if (inPending) return { ...inPending, listType: "pending" };
+    return null;
+};
+
+const getIdentityByMarker = async (markerId, siteId, family) => {
+    const store = await IdentityModel.findOne({ key: "main_store" });
+    if (!store) return null;
+    const id = parseInt(markerId, 10);
+    return store.machines.find(m => {
+        if (m.markerId !== id) return false;
+        if (siteId && m.siteId && m.siteId !== siteId) return false;
+        if (family && m.family && m.family !== family) return false;
+        return true;
+    }) ?? null;
+};
+
 export {
     registerIdentity,
     getAllIdentities,
-    approveIdentity
+    approveIdentity,
+    getIdentityByName,
+    getIdentityByMarker
 };

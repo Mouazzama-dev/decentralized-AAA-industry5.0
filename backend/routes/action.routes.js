@@ -1,5 +1,5 @@
 import express from "express";
-import { performAction } from "../services/action.service.js";
+import { performAction, checkAction } from "../services/action.service.js";
 import { getDB } from "../database/sqlite.js";
 
 const router = express.Router();
@@ -43,6 +43,34 @@ router.post("/perform", async (req, res) => {
 
         res.json(result);
 
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/*
+ * POST /api/action/check
+ *
+ * Integration endpoint for Mohsen's automated-action system.
+ * No VC required — backend looks up the credential from MongoDB automatically.
+ *
+ * Body:
+ *   operatorDid  – did:ethr:sepolia:0x...
+ *   machineDid   – did:ethr:sepolia:0x...
+ *   action       – e.g. "WELD", "CUT", "REBOOT"
+ *
+ * Response:
+ *   { authorized: true,  reason, gates, auditEventId, timestamp }
+ *   { authorized: false, reason, gates, auditEventId: null }
+ */
+router.post("/check", async (req, res) => {
+    try {
+        const { operatorDid, machineDid, action } = req.body;
+        if (!operatorDid || !machineDid || !action) {
+            return res.status(400).json({ error: "operatorDid, machineDid and action are all required" });
+        }
+        const result = await checkAction({ operatorDid, machineDid, action });
+        res.json(result);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

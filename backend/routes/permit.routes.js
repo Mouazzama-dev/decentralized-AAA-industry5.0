@@ -2,7 +2,9 @@ import express from "express";
 
 import {
     issue,
-    verify
+    verify,
+    list,
+    actions
 } from "../controllers/permit.controller.js";
 
 
@@ -18,6 +20,16 @@ router.post(
 router.post(
     "/verify",
     verify
+);
+
+router.get(
+    "/list",
+    list
+);
+
+router.get(
+    "/actions",
+    actions
 );
 
 

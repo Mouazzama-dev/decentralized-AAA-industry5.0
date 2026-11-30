@@ -120,8 +120,32 @@ const verifyCredentialOffline = async (credential, getCachedDocFn) => {
 };
 
 
+import IdentityModel from "../models/Identity.js";
+
+const storeIssuedVC = async ({ opDid, opName, machineDid, devName, actions, exp, credential }) => {
+    let store = await IdentityModel.findOne({ key: "main_store" });
+    if (!store) store = await IdentityModel.create({ key: "main_store" });
+
+    // Replace existing VC for the same operator+device pair
+    const idx = store.issuedVCs.findIndex(v => v.opDid === opDid && v.machineDid === machineDid);
+    const entry = { opDid, opName, machineDid, devName, actions, exp, credential, issuedAt: new Date() };
+    if (idx >= 0) store.issuedVCs[idx] = entry;
+    else store.issuedVCs.push(entry);
+
+    store.markModified("issuedVCs");
+    await store.save();
+};
+
+const getVCsByOperator = async (opDid) => {
+    const store = await IdentityModel.findOne({ key: "main_store" });
+    if (!store) return [];
+    return store.issuedVCs.filter(v => v.opDid === opDid);
+};
+
 export {
     issuePermit,
     verifyCredential,
-    verifyCredentialOffline
+    verifyCredentialOffline,
+    storeIssuedVC,
+    getVCsByOperator
 };
