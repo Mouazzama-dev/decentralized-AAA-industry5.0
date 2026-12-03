@@ -7,6 +7,10 @@ import {
 import {
     startSyncWorker
 } from "./workers/sync.worker.js";
+import { startAutoBatchWorker } from "./workers/autobatch.worker.js";
+import { startAmqp } from "./services/amqp.service.js";
+import { registerAuditQueueConsumer } from "./workers/auditQueue.worker.js";
+import { registerKeystoneConsumer } from "./workers/keystone.worker.js";
 import { agent } from "./agent.js";
 import { registerIdentity, approveIdentity } from "./services/identity.service.js";
 import { addTrustedIssuer, getTrustedIssuers } from "./services/trust.service.js";
@@ -64,7 +68,19 @@ await connectMongoDB();
 await connectSQLite();
 await bootstrapAdminDid();
 await warnIfAdminGuardDisabled();
+
+// Sepolia anchoring worker (unchanged).
 startSyncWorker();
+
+// item 3: automatic batching (60s / 100 events).
+startAutoBatchWorker();
+
+// items 2 & 4: register RabbitMQ consumers, then connect. startAmqp never throws
+// into startup — if the broker is down it retries in the background and the
+// gateway keeps serving (spec test C/D).
+registerAuditQueueConsumer();
+registerKeystoneConsumer();
+startAmqp();
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

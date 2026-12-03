@@ -44,9 +44,21 @@ const keystonePermitSchema = new mongoose.Schema(
         },
 
         // IoTronic action names resolved from the role at issue time.
+        // Kept as an index/convenience; the authoritative action set lives in the
+        // signed credential below (credentialSubject.allowedActions).
         actions: {
             type: [String],
             default: []
+        },
+
+        // The permit as a signed Verifiable Credential (did-jwt), issued by the
+        // gateway's issuer DID with the user's operator DID as subject. This is
+        // what makes the permit provable — the DID/VC workflow is reused, not
+        // replaced. Verified OFFLINE on each authz check (cached issuer DID doc,
+        // no Sepolia).
+        credential: {
+            type: mongoose.Schema.Types.Mixed,
+            default: null
         },
 
         status: {

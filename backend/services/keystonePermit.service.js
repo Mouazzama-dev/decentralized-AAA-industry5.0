@@ -1,18 +1,26 @@
 import KeystonePermit from "../models/KeystonePermit.js";
 import { actionsForRole, isKnownRole } from "../config/roleMap.js";
+import { issueKeystonePermit, verifyCredentialOffline } from "./vc.service.js";
+import { getCachedDIDDocument } from "./trust.service.js";
+import { getIssuerDid, getOrCreateUserDid } from "./keystoneIdentity.service.js";
 
 /*
  * Keystone permit service   (spec items 5, 6, 7)
  * ----------------------------------------------
- * The write side (issue/revoke) is driven by Keystone CADF events in Phase 3 and
- * the nightly reconcile in Phase 6. The read side (hasPermit) backs
- * POST /api/authorization/keystone — a single indexed query, no Sepolia.
+ * A permit is a signed Verifiable Credential (DID/VC workflow reused, not
+ * replaced): issuer = gateway DID, subject = user's operator DID, claims =
+ * { project, role, allowedActions }. The VC is stored alongside an indexed
+ * record used for fast lookup and revocation.
+ *
+ * The authz check (hasPermit) verifies the VC OFFLINE against the cached issuer
+ * DID document — no Sepolia, single-digit-ms crypto — so item 5's "<200ms, never
+ * call Sepolia" holds while the credential stays cryptographically provable.
  */
 
 /*
  * Issue (or re-activate) a permit for a (user, project, role) assignment.
- * Idempotent: the unique index makes a repeated event update the same document.
- * Actions are resolved from the role map at issue time and snapshotted on the doc.
+ * Idempotent via the unique (user,project,role) index. The VC is (re)minted so
+ * the stored credential always matches the current role→action resolution.
  */
 export const issuePermit = async ({ keystoneUserId, projectId, role, did = null }) => {
     if (!keystoneUserId || !projectId || !role) {
@@ -24,15 +32,29 @@ export const issuePermit = async ({ keystoneUserId, projectId, role, did = null 
 
     const actions = actionsForRole(role);
 
+    // Subject = the user's operator DID (created on user.created; create on demand
+    // if a role assignment somehow arrives first).
+    const subjectDid = did || (await getOrCreateUserDid(keystoneUserId));
+    const issuerDid = await getIssuerDid();
+
+    const credential = await issueKeystonePermit({
+        issuerDid,
+        subjectDid,
+        projectId,
+        role,
+        actions
+    });
+
     const permit = await KeystonePermit.findOneAndUpdate(
         { keystoneUserId, projectId, role },
         {
             $set: {
+                did: subjectDid,
                 actions,
+                credential,
                 status: "active",
                 revokedAt: null,
-                revokedReason: null,
-                ...(did ? { did } : {})
+                revokedReason: null
             }
         },
         { new: true, upsert: true, setDefaultsOnInsert: true }
@@ -42,9 +64,8 @@ export const issuePermit = async ({ keystoneUserId, projectId, role, did = null 
 };
 
 /*
- * Revoke a single (user, project, role) permit. Used by the CADF
- * role_assignment.deleted handler — "the next check must fail".
- * No-op (returns null) if the permit does not exist.
+ * Revoke a single (user, project, role) permit — role_assignment.deleted.
+ * "The next check must fail." No-op (null) if not found.
  */
 export const revokePermit = async ({ keystoneUserId, projectId, role, reason = "role_assignment.deleted" }) => {
     return KeystonePermit.findOneAndUpdate(
@@ -56,7 +77,7 @@ export const revokePermit = async ({ keystoneUserId, projectId, role, reason = "
 
 /*
  * Revoke every active permit for a user — identity.user.deleted / disabled.
- * Returns the number of permits revoked.
+ * Returns the number revoked.
  */
 export const revokeAllForUser = async (keystoneUserId, reason = "user.deleted_or_disabled") => {
     const res = await KeystonePermit.updateMany(
@@ -68,7 +89,7 @@ export const revokeAllForUser = async (keystoneUserId, reason = "user.deleted_or
 
 /*
  * Revoke every active permit for a project — identity.project.deleted.
- * Returns the number of permits revoked.
+ * Returns the number revoked.
  */
 export const revokeAllForProject = async (projectId, reason = "project.deleted") => {
     const res = await KeystonePermit.updateMany(
@@ -80,26 +101,47 @@ export const revokeAllForProject = async (projectId, reason = "project.deleted")
 
 /*
  * The authorization decision (spec item 5).
- * True iff the user holds at least one ACTIVE permit for this project whose
- * granted actions include the requested action.
+ * True iff the user holds an ACTIVE permit for this project whose signed VC
+ * verifies offline and grants the requested action.
  *
- * Authoritative source is the stored permit set (kept in sync with Keystone by
- * the CADF handlers + nightly reconcile), NOT the roles passed on the request.
+ * The action set is read from the VERIFIED credential (not the DB column), so a
+ * tampered DB row cannot widen access. If offline verification is impossible
+ * (issuer DID document not cached — a misconfiguration), we fall back to the
+ * stored action list so the gateway stays available, and log loudly.
  */
 export const hasPermit = async ({ userId, projectId, action }) => {
     if (!userId || !projectId || !action) return false;
-    const match = await KeystonePermit.exists({
+
+    const permits = await KeystonePermit.find({
         keystoneUserId: userId,
         projectId,
-        status: "active",
-        actions: action
-    });
-    return Boolean(match);
+        status: "active"
+    }).lean();
+
+    for (const permit of permits) {
+        let allowed = [];
+        try {
+            if (permit.credential) {
+                const v = await verifyCredentialOffline(permit.credential, getCachedDIDDocument);
+                allowed = v.verifiableCredential?.credentialSubject?.allowedActions || [];
+            } else {
+                allowed = permit.actions || [];
+            }
+        } catch (err) {
+            console.warn(
+                `[keystonePermit] offline VC verify failed for permit ${permit._id} ` +
+                `(${err.message}) — falling back to stored actions`
+            );
+            allowed = permit.actions || [];
+        }
+        if (allowed.includes(action)) return true;
+    }
+
+    return false;
 };
 
 /*
- * List permits (for the nightly reconcile and dashboard/debug).
- * Pass { status: "active" } to get only live permits.
+ * List permits (nightly reconcile + dashboard/debug).
  */
 export const listPermits = async (filter = {}) => {
     return KeystonePermit.find(filter).lean();

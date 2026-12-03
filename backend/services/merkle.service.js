@@ -12,13 +12,19 @@ const hashData = (data)=>{
 
 
 
+// The Merkle leaf for an event.
+// item 2: a raw s4t.audit event already carries leafHash = sha256(raw bytes) —
+// use it as-is and never rebuild the JSON. Structured events (no leafHash) fall
+// back to hashing the event object.
+const leafOf = (event) =>
+    event && event.leafHash ? event.leafHash : hashData(event);
+
+
 const generateMerkleRoot = (events)=>{
 
 
     let hashes =
-        events.map(event =>
-            hashData(event)
-        );
+        events.map(leafOf);
 
 
 
@@ -67,5 +73,6 @@ const generateMerkleRoot = (events)=>{
 
 
 export {
-    generateMerkleRoot
+    generateMerkleRoot,
+    leafOf
 };

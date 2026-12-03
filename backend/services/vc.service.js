@@ -41,6 +41,34 @@ const issuePermit = async ({
 
 
 
+// Keystone permit VC (spec items 5/7): subject = user's operator DID, claims
+// carry the project, role and resolved IoTronic actions. Same signing path and
+// proof format as the factory permit above — nothing about the VC workflow changes.
+const issueKeystonePermit = async ({
+    issuerDid,
+    subjectDid,
+    projectId,
+    role,
+    actions
+}) => {
+    const credential = await agent.createVerifiableCredential({
+        credential: {
+            issuer: { id: issuerDid },
+            credentialSubject: {
+                id: subjectDid,
+                project: projectId,
+                role,
+                allowedActions: actions
+            }
+        },
+        proofFormat: "jwt"
+    });
+
+    return credential;
+};
+
+
+
 const verifyCredential = async (credential)=>{
 
 
@@ -144,6 +172,7 @@ const getVCsByOperator = async (opDid) => {
 
 export {
     issuePermit,
+    issueKeystonePermit,
     verifyCredential,
     verifyCredentialOffline,
     storeIssuedVC,
