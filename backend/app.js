@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 
+import healthRoutes from "./routes/health.routes.js";
 import identityRoutes from "./routes/identity.routes.js";
 // import testRoutes from "./routes/test.routes.js";
 import permitRoutes from "./routes/permit.routes.js";
@@ -18,6 +19,10 @@ const app = express();
 app.use(cors());
 
 app.use(express.json());
+
+
+// Health/readiness probe (no /api prefix — spec item 1: GET /health)
+app.use("/health", healthRoutes);
 
 
 // Test route

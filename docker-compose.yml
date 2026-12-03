@@ -1,5 +1,38 @@
 services:
 
+  mongo:
+    image: mongo:7
+    container_name: smarte-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    # Not published to the host by default — only the gateway needs it.
+    # Uncomment to inspect locally:
+    # ports:
+    #   - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: smarte-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # management UI (guest/guest)
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   aaa-backend:
     build:
       context: ./backend
@@ -10,9 +43,27 @@ services:
     env_file:
       - ./backend/.env
     environment:
+      # Override the localhost defaults from .env so the container reaches the
+      # service containers on the compose network.
       - SQLITE_PATH=/app/data/audit.db
+      - MONGO_URI=mongodb://mongo:27017/factory_db
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     volumes:
       - sqlite-data:/app/data
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # node:20-slim has no curl/wget — use Node's global fetch.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
 
 volumes:
   sqlite-data:
+  mongo-data:
+  rabbitmq-data:
