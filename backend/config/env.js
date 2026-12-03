@@ -43,6 +43,24 @@ export const S4T_AUDIT_QUEUE = process.env.S4T_AUDIT_QUEUE || "s4t.audit";
 export const KEYSTONE_EXCHANGE = process.env.KEYSTONE_EXCHANGE || "keystone";
 export const KEYSTONE_ROUTING_KEY = process.env.KEYSTONE_ROUTING_KEY || "notifications.info";
 
+// --- item 5: POST /api/authorization/keystone ---
+// DLT_ENFORCE=0 => test mode: always reply "True" but log the real decision.
+// Any other value (default) => reply the real decision.
+export const DLT_ENFORCE = process.env.DLT_ENFORCE !== "0";
+
+// Network ACL for the authz endpoint ("only our network may call item 5").
+// Comma-separated IPv4 CIDRs / exact IPs. Empty => allow all (local dev) + warn.
+export const AUTHZ_ALLOWED_CIDRS = (process.env.AUTHZ_ALLOWED_CIDRS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+// --- item 6: nightly reconcile ---
+// Hour of day (0-23, server local time) to run the Keystone<->permits reconcile.
+export const RECONCILE_HOUR = Number.isInteger(Number(process.env.RECONCILE_HOUR))
+    ? Number(process.env.RECONCILE_HOUR)
+    : 3;
+
 // Optional JSON map of Keystone role IDs -> role names (admin_iot_project, ...).
 // Keystone role_assignment notifications carry the role ID, not the name. If your
 // deployment sends IDs, set this so permits resolve to the right action set.

@@ -4,7 +4,8 @@ import {
     issue,
     verify,
     list,
-    actions
+    actions,
+    reconcile
 } from "../controllers/permit.controller.js";
 
 import { requireAdminToken } from "../middleware/adminAuth.js";
@@ -33,6 +34,14 @@ router.get(
 router.get(
     "/actions",
     actions
+);
+
+
+// item 6: manual reconcile trigger (admin-guarded)
+router.post(
+    "/reconcile",
+    requireAdminToken,
+    reconcile
 );
 
 

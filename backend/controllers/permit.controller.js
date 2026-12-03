@@ -5,6 +5,8 @@ import {
     getVCsByOperator
 } from "../services/vc.service.js";
 
+import { runReconcile } from "../services/reconcile.service.js";
+
 
 
 const issue = async(req,res)=>{
@@ -125,9 +127,25 @@ const actions = async (req, res) => {
     }
 };
 
+// item 6: manually trigger the Keystone<->permits reconcile. Body may contain
+// { assignments: [{keystoneUserId, projectId, role}] } to reconcile against a
+// snapshot (tests/ops); otherwise it uses the configured Keystone source.
+const reconcile = async (req, res) => {
+    try {
+        const assignments = Array.isArray(req.body?.assignments)
+            ? req.body.assignments
+            : null;
+        const result = await runReconcile(assignments);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 export {
     issue,
     verify,
     list,
-    actions
+    actions,
+    reconcile
 };

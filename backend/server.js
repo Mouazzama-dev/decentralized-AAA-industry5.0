@@ -8,6 +8,7 @@ import {
     startSyncWorker
 } from "./workers/sync.worker.js";
 import { startAutoBatchWorker } from "./workers/autobatch.worker.js";
+import { startReconcileWorker } from "./workers/reconcile.worker.js";
 import { startAmqp } from "./services/amqp.service.js";
 import { registerAuditQueueConsumer } from "./workers/auditQueue.worker.js";
 import { registerKeystoneConsumer } from "./workers/keystone.worker.js";
@@ -49,6 +50,14 @@ const warnIfAdminGuardDisabled = async () => {
         );
     }
 
+    if (!process.env.AUTHZ_ALLOWED_CIDRS) {
+        console.warn(
+            "[security] AUTHZ_ALLOWED_CIDRS is not set — the network ACL on " +
+            "POST /api/authorization/keystone is DISABLED (any caller allowed). " +
+            "Set it to the IoTronic network before any non-local use."
+        );
+    }
+
     // Belt-and-braces: if a store somehow has DIDs but no trusted issuers, every
     // authorization check would silently deny. Surface that at startup.
     try {
@@ -74,6 +83,9 @@ startSyncWorker();
 
 // item 3: automatic batching (60s / 100 events).
 startAutoBatchWorker();
+
+// item 6: nightly Keystone<->permits reconcile.
+startReconcileWorker();
 
 // items 2 & 4: register RabbitMQ consumers, then connect. startAmqp never throws
 // into startup — if the broker is down it retries in the background and the
