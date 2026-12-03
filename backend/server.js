@@ -9,6 +9,7 @@ import {
 } from "./workers/sync.worker.js";
 import { agent } from "./agent.js";
 import { registerIdentity, approveIdentity } from "./services/identity.service.js";
+import { addTrustedIssuer, getTrustedIssuers } from "./services/trust.service.js";
 
 // On first Docker startup the JSON store is empty — create a platform admin DID
 // so the dashboard always has at least one active operator to issue VCs with.
@@ -23,15 +24,46 @@ const bootstrapAdminDid = async () => {
             type: "operator"
         });
         await approveIdentity(did);
-        console.log(`[bootstrap] Admin DID ready: ${did}`);
+
+        // Trust now fails closed (empty list trusts nobody), so the gateway's own
+        // admin DID must be seeded as a trusted (platformRoot) issuer or every
+        // authorization check against its VCs would be denied.
+        await addTrustedIssuer({ did, role: "platformRoot" });
+        console.log(`[bootstrap] Admin DID ready and trusted: ${did}`);
     } catch (err) {
         console.error("[bootstrap] Failed to create admin DID:", err.message);
     }
 };
 
+// Warn loudly if the admin endpoints are left unguarded (local-dev mode).
+const warnIfAdminGuardDisabled = async () => {
+    if (!process.env.KEYSTONE_ADMIN_TOKEN) {
+        console.warn(
+            "[security] KEYSTONE_ADMIN_TOKEN is not set — the admin-token guard is " +
+            "DISABLED. /api/identity/approve, /api/permit/issue and the batch recover " +
+            "endpoints are unprotected. Set KEYSTONE_ADMIN_TOKEN before any non-local use."
+        );
+    }
+
+    // Belt-and-braces: if a store somehow has DIDs but no trusted issuers, every
+    // authorization check would silently deny. Surface that at startup.
+    try {
+        const trusted = await getTrustedIssuers();
+        const dids = await agent.didManagerFind();
+        if (dids.length > 0 && trusted.length === 0) {
+            console.warn(
+                "[security] Trusted-issuer list is EMPTY but DIDs exist — all " +
+                "authorization checks will be DENIED until a trusted issuer is added " +
+                "(POST /api/identity/trust)."
+            );
+        }
+    } catch { /* non-fatal */ }
+};
+
 await connectMongoDB();
 await connectSQLite();
 await bootstrapAdminDid();
+await warnIfAdminGuardDisabled();
 startSyncWorker();
 
 app.listen(PORT, () => {

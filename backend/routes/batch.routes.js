@@ -40,6 +40,9 @@ import {
 import NetworkIncident from "../models/NetworkIncident.js";
 
 
+import { requireAdminToken } from "../middleware/adminAuth.js";
+
+
 const router = express.Router();
 
 
@@ -433,7 +436,7 @@ router.get("/local/:batchId/inspect", async (req, res) => {
  *
  * Resolve blocks in chronological order — block N before block N+1.
  */
-router.post("/local/:batchId/recover", async (req, res) => {
+router.post("/local/:batchId/recover", requireAdminToken, async (req, res) => {
 
     try {
 
@@ -469,7 +472,7 @@ router.post("/local/:batchId/recover", async (req, res) => {
  * a forensic record. Use when the admin has reviewed the tampered
  * data and consciously chooses not to recover it.
  */
-router.post("/local/:batchId/acknowledge", async (req, res) => {
+router.post("/local/:batchId/acknowledge", requireAdminToken, async (req, res) => {
 
     try {
 
@@ -505,7 +508,7 @@ router.post("/local/:batchId/acknowledge", async (req, res) => {
  * forensic record. Use when recovery is not possible (e.g. SQLite
  * events also missing) or the admin decides not to anchor it.
  */
-router.post("/local/:batchId/discard", async (req, res) => {
+router.post("/local/:batchId/discard", requireAdminToken, async (req, res) => {
 
     try {
 

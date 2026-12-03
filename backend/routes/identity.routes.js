@@ -13,13 +13,15 @@ import {
     getByMarker
 } from "../controllers/identity.controller.js";
 
+import { requireAdminToken } from "../middleware/adminAuth.js";
+
 
 const router = express.Router();
 
 
 router.post("/register", register);
 router.get("/all", getAll);
-router.post("/approve", approve);
+router.post("/approve", requireAdminToken, approve);
 router.get("/agent-did", getAgentDid);
 router.get("/by-name", getByName);
 router.get("/by-marker", getByMarker);   // GET /identity/by-marker?marker=42

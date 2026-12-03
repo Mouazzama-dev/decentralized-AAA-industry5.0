@@ -7,12 +7,15 @@ import {
     actions
 } from "../controllers/permit.controller.js";
 
+import { requireAdminToken } from "../middleware/adminAuth.js";
+
 
 const router = express.Router();
 
 
 router.post(
     "/issue",
+    requireAdminToken,
     issue
 );
 

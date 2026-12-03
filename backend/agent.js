@@ -15,7 +15,13 @@ import { getResolver as ethrDidResolver } from 'ethr-did-resolver'
 import { getResolver as webDidResolver } from 'web-did-resolver'
 import { KeyStoreJson, DIDStoreJson, PrivateKeyStoreJson } from '@veramo/data-store-json'
 
-const KMS_SECRET_KEY = 'de1e045d46d2a99bff4fd8a7c3f11ca4e3c65e57603e15c499a26c5b1ea5929b'
+const KMS_SECRET_KEY = process.env.KMS_SECRET_KEY
+if (!KMS_SECRET_KEY) {
+    throw new Error(
+        'KMS_SECRET_KEY is not set. Set it in the environment (.env) — the old ' +
+        'hardcoded value was committed to git and is considered public.'
+    )
+}
 const SEPOLIA_RPC = process.env.RPC || 'https://ethereum-sepolia-rpc.publicnode.com'
 const STORE_FILE = process.env.VERAMO_STORE || './data/veramo-store.json'
 
