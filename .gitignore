@@ -63,3 +63,6 @@ keys/
 # Docker
 ########################################
 .docker/
+
+# Generated report (regenerated on demand)
+DLT_Gateway_Implementation_Report.pdf
