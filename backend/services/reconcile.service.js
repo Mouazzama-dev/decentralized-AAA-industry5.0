@@ -1,4 +1,5 @@
 import { listPermits, issuePermit, revokePermit } from "./keystonePermit.service.js";
+import { fetchRoleAssignmentsApi } from "./keystoneApi.service.js";
 
 /*
  * Nightly reconcile   (spec item 6)
@@ -72,14 +73,13 @@ export const reconcilePermits = async (assignments = []) => {
 };
 
 /*
- * Fetch Keystone's current role assignments.
- * TODO: implement against Keystone GET /v3/role_assignments?effective (needs
- * KEYSTONE_URL + an admin token), mapping each to
- * { keystoneUserId, projectId, role: <name resolved via KEYSTONE_ROLE_ID_MAP> }.
- * Returns null until configured so the scheduler safely skips.
+ * Fetch Keystone's current role assignments via the Keystone API service account
+ * (Mohsen fix 6): GET /v3/role_assignments with role IDs resolved through
+ * GET /v3/roles. Returns null when the Keystone API is not configured, so the
+ * scheduler safely skips.
  */
 export const fetchKeystoneRoleAssignments = async () => {
-    return null;
+    return fetchRoleAssignmentsApi();
 };
 
 /*

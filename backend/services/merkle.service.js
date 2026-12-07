@@ -11,6 +11,15 @@ const hashData = (data)=>{
 };
 
 
+// item 5 fix (Mohsen): a Merkle internal node is plain sha256(left || right),
+// NOT sha256(JSON.stringify(...)). left/right are the child hex-string hashes and
+// are concatenated as hex strings.
+// NOTE: confirm hex-string vs raw-byte concatenation with Stack4Things before any
+// real record is anchored — the convention is irreversible once anchored.
+const hashPair = (left, right) =>
+    crypto.createHash("sha256").update(left + right).digest("hex");
+
+
 
 // The Merkle leaf for an event.
 // item 2: a raw s4t.audit event already carries leafHash = sha256(raw bytes) —
@@ -53,9 +62,7 @@ const generateMerkleRoot = (events)=>{
 
 
             nextLevel.push(
-                hashData(
-                    left + right
-                )
+                hashPair(left, right)
             );
 
         }
@@ -92,7 +99,7 @@ const generateMerkleProof = (leaves, index) => {
         for (let i = 0; i < level.length; i += 2) {
             const left = level[i];
             const right = level[i + 1] || left;
-            next.push(hashData(left + right));
+            next.push(hashPair(left, right));
         }
         idx = Math.floor(idx / 2);
         level = next;
@@ -105,7 +112,7 @@ const generateMerkleProof = (leaves, index) => {
 const verifyProof = (leaf, proof, root) => {
     let h = leaf;
     for (const p of proof) {
-        h = p.position === "left" ? hashData(p.hash + h) : hashData(h + p.hash);
+        h = p.position === "left" ? hashPair(p.hash, h) : hashPair(h, p.hash);
     }
     return h === root;
 };

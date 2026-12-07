@@ -46,9 +46,19 @@ const authorize = async(req,res)=>{
  *
  * DLT_ENFORCE=0 => test mode: always reply "True" but log the real decision.
  */
+// oslo.policy can POST form fields where `target` and `credentials` are JSON
+// STRINGS; JSON bodies send them as objects. Parse a string form of either.
+const asObject = (v) => {
+    if (v && typeof v === "object") return v;
+    if (typeof v === "string") {
+        try { return JSON.parse(v); } catch { return {}; }
+    }
+    return {};
+};
+
 const extractAuthzInput = (body = {}) => {
-    const target = body.target || {};
-    const credentials = body.credentials || {};
+    const target = asObject(body.target);
+    const credentials = asObject(body.credentials);
 
     const userId = credentials.user_id ?? body.user_id ?? body.userId;
     const projectId =

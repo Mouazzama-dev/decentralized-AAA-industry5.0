@@ -22,10 +22,23 @@ export const MONGO_URI =
 export const BATCH_SIZE =
     Number(process.env.BATCH_SIZE) || 10;
 
-// RabbitMQ connection string. Consumed by the Keystone (Phase 3/4) and
-// s4t.audit (Phase 4) consumers; defined here so it's env-driven from the start.
+// RabbitMQ connection (Mohsen fix 3): use THEIR broker — host rabbitmq, port 5672,
+// vhost /, no TLS, credentials from env. s4t.audit and the Keystone notifications
+// are on the same broker. A full RABBITMQ_URL overrides the assembled one.
+const RABBITMQ_HOST = process.env.RABBITMQ_HOST || "rabbitmq";
+const RABBITMQ_PORT = process.env.RABBITMQ_PORT || "5672";
+const RABBITMQ_USER = process.env.RABBITMQ_USER || "guest";
+const RABBITMQ_PASSWORD = process.env.RABBITMQ_PASSWORD || "guest";
+const RABBITMQ_VHOST = process.env.RABBITMQ_VHOST || "/";
+
+// vhost "/" is the default: omit the path (a trailing "/" would mean the empty
+// vhost). Any other vhost is appended url-encoded.
+const vhostPath = RABBITMQ_VHOST === "/" ? "" : `/${encodeURIComponent(RABBITMQ_VHOST)}`;
+
 export const RABBITMQ_URL =
-    process.env.RABBITMQ_URL || "amqp://localhost:5672";
+    process.env.RABBITMQ_URL ||
+    `amqp://${encodeURIComponent(RABBITMQ_USER)}:${encodeURIComponent(RABBITMQ_PASSWORD)}` +
+    `@${RABBITMQ_HOST}:${RABBITMQ_PORT}${vhostPath}`;
 
 // Shared admin token guarding privileged endpoints. The guard middleware reads
 // process.env directly (so it also works if this module is unavailable), but we
@@ -43,6 +56,11 @@ export const S4T_AUDIT_QUEUE = process.env.S4T_AUDIT_QUEUE || "s4t.audit";
 export const KEYSTONE_EXCHANGE = process.env.KEYSTONE_EXCHANGE || "keystone";
 export const KEYSTONE_ROUTING_KEY = process.env.KEYSTONE_ROUTING_KEY || "notifications.info";
 
+// Production flag — when set, the gateway refuses to start with empty security
+// (no admin token / no network ACL) instead of running open (Mohsen fix 4).
+export const DLT_PRODUCTION =
+    process.env.DLT_PRODUCTION === "1" || process.env.NODE_ENV === "production";
+
 // --- item 5: POST /api/authorization/keystone ---
 // DLT_ENFORCE=0 => test mode: always reply "True" but log the real decision.
 // Any other value (default) => reply the real decision.
@@ -54,6 +72,16 @@ export const AUTHZ_ALLOWED_CIDRS = (process.env.AUTHZ_ALLOWED_CIDRS || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+
+// --- Keystone API (Mohsen fix 6): service account for dynamic role ID->name
+// resolution (GET /v3/roles) and the reconcile source (GET /v3/role_assignments).
+// All dormant until KEYSTONE_AUTH_URL is set.
+export const KEYSTONE_AUTH_URL = process.env.KEYSTONE_AUTH_URL || "";
+export const KEYSTONE_SVC_USERNAME = process.env.KEYSTONE_SVC_USERNAME || "";
+export const KEYSTONE_SVC_PASSWORD = process.env.KEYSTONE_SVC_PASSWORD || "";
+export const KEYSTONE_SVC_PROJECT = process.env.KEYSTONE_SVC_PROJECT || "";
+export const KEYSTONE_SVC_USER_DOMAIN = process.env.KEYSTONE_SVC_USER_DOMAIN || "Default";
+export const KEYSTONE_SVC_PROJECT_DOMAIN = process.env.KEYSTONE_SVC_PROJECT_DOMAIN || "Default";
 
 // --- item 6: nightly reconcile ---
 // Hour of day (0-23, server local time) to run the Keystone<->permits reconcile.

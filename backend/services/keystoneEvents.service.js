@@ -8,6 +8,7 @@ import {
     revokeAllForProject
 } from "./keystonePermit.service.js";
 import { createAuthenticateEvent } from "./audit.service.js";
+import { resolveRoleNameApi } from "./keystoneApi.service.js";
 
 /*
  * Keystone CADF event handling   (spec item 4)
@@ -28,23 +29,36 @@ import { createAuthenticateEvent } from "./audit.service.js";
 const first = (...vals) => vals.find((v) => v !== undefined && v !== null && v !== "");
 
 // Unwrap the oslo.messaging envelope and pull out { eventType, payload }.
+// oslo.message is a JSON string on the wire, but may be an object in fixtures —
+// handle both. Also tolerate a fixture wrapper that nests under `message`.
 export const parseNotification = (rawBuffer) => {
     let body = JSON.parse(Buffer.from(rawBuffer).toString("utf8"));
-    if (body["oslo.message"]) {
-        body = JSON.parse(body["oslo.message"]);
+
+    // Optional fixture wrapper { routing_key, exchange, event_type, message: {...} }
+    if (body.message && (body.message["oslo.message"] || body.message["oslo.version"])) {
+        body = body.message;
     }
+
+    if (body["oslo.message"]) {
+        const m = body["oslo.message"];
+        body = typeof m === "string" ? JSON.parse(m) : m;
+    }
+
     const eventType = first(body.event_type, body.eventType, body.action);
     const payload = body.payload || body;
     return { eventType, payload };
 };
 
 // Keystone role_assignment notifications carry the role ID, not the name. Resolve
-// it: already a known name -> use it; in the configured id->name map -> map it;
-// otherwise pass through (issuePermit will reject an unknown role, logged below).
-const resolveRoleName = (role) => {
+// it: already a known name -> use it; in the static id->name map -> map it; else
+// ask the Keystone API (dynamic, Mohsen fix 6); otherwise pass through (issuePermit
+// will reject an unknown role, logged below).
+const resolveRoleName = async (role) => {
     if (!role) return null;
     if (isKnownRole(role)) return role;
     if (KEYSTONE_ROLE_ID_MAP[role]) return KEYSTONE_ROLE_ID_MAP[role];
+    const apiName = await resolveRoleNameApi(role);
+    if (apiName) return apiName;
     return role;
 };
 
@@ -75,7 +89,7 @@ export const handleKeystoneNotification = async (rawBuffer) => {
         case "identity.role_assignment.created": {
             const userId = first(payload.user, payload.initiator?.id);
             const projectId = first(payload.project, payload.target?.project_id);
-            const role = resolveRoleName(first(payload.role, payload.role_id));
+            const role = await resolveRoleName(first(payload.role, payload.role_id));
             if (!userId || !projectId || !role) {
                 return { eventType, skipped: "missing user/project/role" };
             }
@@ -91,7 +105,7 @@ export const handleKeystoneNotification = async (rawBuffer) => {
         case "identity.role_assignment.deleted": {
             const userId = first(payload.user, payload.initiator?.id);
             const projectId = first(payload.project, payload.target?.project_id);
-            const role = resolveRoleName(first(payload.role, payload.role_id));
+            const role = await resolveRoleName(first(payload.role, payload.role_id));
             if (!userId || !projectId || !role) {
                 return { eventType, skipped: "missing user/project/role" };
             }

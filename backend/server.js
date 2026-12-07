@@ -41,7 +41,22 @@ const bootstrapAdminDid = async () => {
 };
 
 // Warn loudly if the admin endpoints are left unguarded (local-dev mode).
+// In production (DLT_PRODUCTION=1 or NODE_ENV=production) refuse to start when
+// the security controls are empty (Mohsen fix 4).
 const warnIfAdminGuardDisabled = async () => {
+    if (process.env.DLT_PRODUCTION === "1" || process.env.NODE_ENV === "production") {
+        const missing = [];
+        if (!process.env.KEYSTONE_ADMIN_TOKEN) missing.push("KEYSTONE_ADMIN_TOKEN");
+        if (!process.env.AUTHZ_ALLOWED_CIDRS) missing.push("AUTHZ_ALLOWED_CIDRS");
+        if (missing.length) {
+            console.error(
+                `[security] Refusing to start in production: ${missing.join(" and ")} ` +
+                `not set. Set them, or unset DLT_PRODUCTION for local dev.`
+            );
+            process.exit(1);
+        }
+    }
+
     if (!process.env.KEYSTONE_ADMIN_TOKEN) {
         console.warn(
             "[security] KEYSTONE_ADMIN_TOKEN is not set — the admin-token guard is " +

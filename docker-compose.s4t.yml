@@ -1,0 +1,60 @@
+# Integration compose (Mohsen) — runs the gateway + its MongoDB joined to the
+# Stack4Things Docker network, using THEIR RabbitMQ (no broker of our own).
+#
+# 1. Start the S4T stack first (their repo), then find the network:
+#      docker network ls          # pick the one ending in _s4t
+# 2. Run the gateway attached to it:
+#      S4T_NETWORK=<name>_s4t docker compose -f docker-compose.s4t.yml up -d --build
+#
+# RABBITMQ_USER / RABBITMQ_PASSWORD come from backend/.env. The gateway is reachable
+# on the network as http://dlt-gateway:5000 (point the policy check there).
+
+services:
+
+  mongo:
+    image: mongo:7
+    container_name: dlt-mongo
+    restart: unless-stopped
+    volumes:
+      - dlt-mongo-data:/data/db
+    networks:
+      - s4t
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  dlt-gateway:
+    build:
+      context: ./backend
+    container_name: dlt-gateway
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - SQLITE_PATH=/app/data/audit.db
+      - MONGO_URI=mongodb://mongo:27017/factory_db
+      # Use THEIR RabbitMQ on this network (creds from backend/.env).
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_VHOST=/
+    volumes:
+      - dlt-sqlite-data:/app/data
+    networks:
+      - s4t
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+networks:
+  s4t:
+    external: true
+    name: ${S4T_NETWORK}
+
+volumes:
+  dlt-sqlite-data:
+  dlt-mongo-data:

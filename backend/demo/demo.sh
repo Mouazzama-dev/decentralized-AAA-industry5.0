@@ -85,8 +85,8 @@ note "replies plain 'True'/'False' · verifies permit VC OFFLINE · never calls 
 echo
 step "admin asks PluginInject (has permit)        expect True"; printf "  reply → "; authz "$PROJ" PluginInject "$USER"
 step "admin asks BogusAction (not in role)        expect False"; printf "  reply → "; authz "$PROJ" BogusAction "$USER"
-step "unknown user (no permit)                    expect False"; printf "  reply → "; authz "$PROJ" status "ghost-user"
-step "admin asks start (basic verb)               expect True";  printf "  reply → "; authz "$PROJ" start "$USER"
+step "unknown user (no permit)                    expect False"; printf "  reply → "; authz "$PROJ" PluginStatus "ghost-user"
+step "admin asks PluginStart                       expect True";  printf "  reply → "; authz "$PROJ" PluginStart "$USER"
 ok "decisions correct, sub-200ms, no Sepolia"
 pause
 
