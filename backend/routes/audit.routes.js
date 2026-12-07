@@ -3,7 +3,8 @@ import express from "express";
 import {
     createEvent,
     pendingEvents,
-    allEvents
+    allEvents,
+    proof
 } from "../controllers/audit.controller.js";
 
 
@@ -27,6 +28,12 @@ router.get(
 router.get(
     "/all",
     allEvents
+);
+
+// item 8: Merkle proof for one record
+router.get(
+    "/proof",
+    proof
 );
 
 
